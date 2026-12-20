@@ -75,8 +75,8 @@ def get_admin_dashboard_stats(
         .all()
     )
 
-    # Actual savings money received.
-    # This value does not decrease when a loan is disbursed.
+    # Historical savings received.
+    # This does not decrease when a loan is disbursed.
     total_collected = round(
         sum(float(p.amount or 0) for p in verified_savings),
         2,
@@ -101,8 +101,7 @@ def get_admin_dashboard_stats(
     # LOAN DISBURSEMENTS
     # --------------------------------------------------------
 
-    # Include active and closed loans because both represent
-    # money that was actually disbursed.
+    # Include active and closed loans.
     all_loans = db.query(Loan).all()
 
     total_loan_disbursed = round(
@@ -120,22 +119,106 @@ def get_admin_dashboard_stats(
         .all()
     )
 
-    # Under the current loan rules, the full payment amount
-    # reduces the loan principal.
+    # Full repayment amount reduces principal.
     total_loan_principal_collected = round(
         sum(float(p.amount or 0) for p in verified_loan_payments),
         2,
     )
 
-    # Interest is displayed separately for reporting.
-    # Do not add this again to the repayment amount because
-    # LoanPayment.amount already represents the actual payment.
+    # Calculated loan interest.
     total_loan_interest_collected = round(
-        sum(float(p.interest_portion or 0) for p in verified_loan_payments),
+        sum(
+            float(p.interest_portion or 0)
+            for p in verified_loan_payments
+        ),
         2,
     )
 
     total_loan_repaid = total_loan_principal_collected
+
+    # --------------------------------------------------------
+    # CURRENT MONTH STATUS
+    # --------------------------------------------------------
+
+    today = datetime.date.today()
+
+    current_month_start = datetime.date(
+        today.year,
+        today.month,
+        1,
+    )
+
+    if today.month == 12:
+        next_month_start = datetime.date(
+            today.year + 1,
+            1,
+            1,
+        )
+    else:
+        next_month_start = datetime.date(
+            today.year,
+            today.month + 1,
+            1,
+        )
+
+    # Verified savings collected in the current month.
+    current_month_savings = (
+        db.query(Payment)
+        .filter(
+            Payment.status == "verified",
+            Payment.payment_date >= current_month_start,
+            Payment.payment_date < next_month_start,
+        )
+        .all()
+    )
+
+    current_month_savings_collected = round(
+        sum(
+            float(p.amount or 0)
+            for p in current_month_savings
+        ),
+        2,
+    )
+
+    # Verified loan repayments in the current month.
+    current_month_loan_payments = (
+        db.query(LoanPayment)
+        .filter(
+            LoanPayment.status == "verified",
+            LoanPayment.payment_date >= current_month_start,
+            LoanPayment.payment_date < next_month_start,
+        )
+        .all()
+    )
+
+    # Principal collected during the current month.
+    current_month_loan_principal_collected = round(
+        sum(
+            float(p.amount or 0)
+            for p in current_month_loan_payments
+        ),
+        2,
+    )
+
+    # Actual interest received during the current month.
+    # interest_paid is used instead of interest_portion
+    # because interest_portion represents calculated interest.
+    current_month_loan_interest_collected = round(
+        sum(
+            float(p.interest_paid or 0)
+            for p in current_month_loan_payments
+        ),
+        2,
+    )
+
+    # Current Month Status =
+    # Savings + Loan Principal + Loan Interest
+    current_month_status = round(
+        current_month_savings_collected
+        + current_month_loan_principal_collected
+        + current_month_loan_interest_collected,
+        2,
+    )
 
     # --------------------------------------------------------
     # AVAILABLE ORGANIZATION FUND
@@ -145,8 +228,9 @@ def get_admin_dashboard_stats(
     # + loan repayments received
     # - loans disbursed
     #
-    # Loan interest is NOT added separately here because it
-    # is already included in LoanPayment.amount, if applicable.
+    # Loan interest is not added separately here because
+    # it is already included in the actual payment amount,
+    # when the repayment amount represents the full cash received.
 
     available_fund_balance = round(
         total_collected
@@ -159,7 +243,7 @@ def get_admin_dashboard_stats(
     # OUTSTANDING LOAN BALANCE
     # --------------------------------------------------------
 
-    # Use actual loan records, not the member savings accounts.
+    # Use actual loan records, not member savings accounts.
     total_outstanding_balance = round(
         sum(
             float(loan.outstanding_principal or 0)
@@ -173,15 +257,13 @@ def get_admin_dashboard_stats(
     # MEMBERS WHO HAVE NOT PAID THIS MONTH
     # --------------------------------------------------------
 
-    today = datetime.date.today()
-    month_start = datetime.date(today.year, today.month, 1)
-
     paid_member_ids = {
         row[0]
         for row in db.query(Payment.member_id)
         .filter(
             Payment.status == "verified",
-            Payment.payment_date >= month_start,
+            Payment.payment_date >= current_month_start,
+            Payment.payment_date < next_month_start,
         )
         .all()
     }
@@ -216,7 +298,7 @@ def get_admin_dashboard_stats(
             })
 
     # --------------------------------------------------------
-    # LAST SIX MONTHS SAVINGS COLLECTION TREND
+    # LAST SIX MONTHS LOAN COLLECTION TREND
     # --------------------------------------------------------
 
     trends = []
@@ -236,24 +318,24 @@ def get_admin_dashboard_stats(
         else:
             m_end = datetime.date(y_calc, m_calc + 1, 1)
 
-        monthly_payments = (
-            db.query(Payment)
+        monthly_loan_payments = (
+            db.query(LoanPayment)
             .filter(
-                Payment.status == "verified",
-                Payment.payment_date >= m_start,
-                Payment.payment_date < m_end,
+                LoanPayment.status == "verified",
+                LoanPayment.payment_date >= m_start,
+                LoanPayment.payment_date < m_end,
             )
             .all()
         )
 
         principal_sum = sum(
-            float(p.principal_portion or 0)
-            for p in monthly_payments
+            float(p.amount or 0)
+            for p in monthly_loan_payments
         )
 
         interest_sum = sum(
-            float(p.interest_portion or 0)
-            for p in monthly_payments
+            float(p.interest_paid or 0)
+            for p in monthly_loan_payments
         )
 
         trends.append({
@@ -261,7 +343,7 @@ def get_admin_dashboard_stats(
             "principal": round(principal_sum, 2),
             "interest": round(interest_sum, 2),
             "total": round(
-                sum(float(p.amount or 0) for p in monthly_payments),
+                principal_sum + interest_sum,
                 2,
             ),
         })
@@ -275,7 +357,7 @@ def get_admin_dashboard_stats(
         "active_members": active_members,
         "pending_members": pending_members,
 
-        # Savings
+        # Historical savings
         "total_collected": total_collected,
         "total_paid_principal": total_paid_principal,
         "total_paid_interest": total_paid_interest,
@@ -284,10 +366,16 @@ def get_admin_dashboard_stats(
         # Loan disbursement
         "total_loan_disbursed": total_loan_disbursed,
 
-        # Loan repayments
+        # Historical loan repayments
         "total_loan_principal_collected": total_loan_principal_collected,
         "total_loan_interest_collected": total_loan_interest_collected,
         "total_loan_repaid": total_loan_repaid,
+
+        # Current month status
+        "current_month_savings_collected": current_month_savings_collected,
+        "current_month_loan_principal_collected": current_month_loan_principal_collected,
+        "current_month_loan_interest_collected": current_month_loan_interest_collected,
+        "current_month_status": current_month_status,
 
         # Available organization fund
         "available_fund_balance": available_fund_balance,
@@ -299,18 +387,13 @@ def get_admin_dashboard_stats(
         "unpaid_count": len(unpaid_members),
         "unpaid_members": unpaid_members,
 
-        # Monthly savings trend
+        # Monthly loan trend
         "monthly_trends": trends,
     }
 
 
 # ============================================================
 # GET ALL MEMBERS
-# ============================================================
-
-
-# ============================================================
-# GET ALL MEMBERS — WITH ACTUAL LOAN DETAILS
 # ============================================================
 
 @router.get("/members")
@@ -341,26 +424,22 @@ def get_all_members(
 
         account = member.financial_account
 
-        # Get every loan belonging to this member
         loans = (
             db.query(Loan)
             .filter(Loan.member_id == member.id)
             .all()
         )
 
-        # Total amount disbursed as loans
         total_loan_amount = sum(
             float(loan.loan_amount or 0)
             for loan in loans
         )
 
-        # Remaining loan principal
         total_loan_outstanding_principal = sum(
             float(loan.outstanding_principal or 0)
             for loan in loans
         )
 
-        # Remaining loan interest
         total_loan_outstanding_interest = sum(
             float(loan.outstanding_interest or 0)
             for loan in loans
@@ -390,9 +469,7 @@ def get_all_members(
             "status": member.user.status,
             "is_active": member.is_active,
 
-            # Loan and financial information
             "financial": {
-                # Show actual loan amount, not savings account principal
                 "original_principal": round(total_loan_amount, 2),
 
                 "monthly_installment": (
@@ -411,7 +488,6 @@ def get_all_members(
                     account.total_paid_interest if account else 0
                 ),
 
-                # Actual outstanding loan balance
                 "outstanding_principal": round(
                     total_loan_outstanding_principal, 2
                 ),
@@ -428,7 +504,6 @@ def get_all_members(
                     else None
                 ),
 
-                # Additional loan details
                 "total_loan_amount": round(total_loan_amount, 2),
                 "total_loan_outstanding": total_loan_outstanding,
                 "loan_count": len(loans)
@@ -436,6 +511,7 @@ def get_all_members(
         })
 
     return result
+
 
 # ============================================================
 # GET MEMBER DETAILS
@@ -1060,7 +1136,6 @@ def clear_demo_members(
         if user and user.member_profile:
             member = user.member_profile
 
-            # Never delete an administrator through this endpoint.
             if user.role == "admin":
                 continue
 

@@ -91,7 +91,7 @@ export default function LoanManagement() {
     Array.isArray(loan.payments) ? loan.payments : [];
 
   const verifiedPayments = (payments) =>
-    payments.filter((p) => p.status === 'verified');
+    payments.filter((payment) => payment.status === 'verified');
 
   // ---------------- LOAD DATA ----------------
 
@@ -137,22 +137,34 @@ export default function LoanManagement() {
     fetchAll();
   }, [fetchAll]);
 
-  // ---------------- SUMMARY ----------------
+  // ---------------- SUMMARY CALCULATIONS ----------------
 
+  // Total principal currently pending from all loans.
   const totalPrincipal = loans.reduce(
     (sum, loan) => sum + getPrincipal(loan),
     0
   );
 
-  const totalInterest = loans.reduce(
-    (sum, loan) => sum + getInterest(loan),
+  // Total verified principal repayments.
+  // Interest-only payments have amount = 0 and are excluded.
+  const totalPrincipalCollected = loans.reduce(
+    (sum, loan) => {
+      const verified = verifiedPayments(getPayments(loan));
+
+      const collected = verified.reduce(
+        (paymentSum, payment) =>
+          paymentSum + Number(payment.amount || 0),
+        0
+      );
+
+      return sum + collected;
+    },
     0
   );
 
-  const totalPayable = loans.reduce(
-    (sum, loan) => sum + getTotalPayable(loan),
-    0
-  );
+  // Original total loan amount disbursed.
+  const totalLoanDisbursed =
+    totalPrincipal + totalPrincipalCollected;
 
   // ---------------- DISBURSE LOAN ----------------
 
@@ -280,11 +292,9 @@ export default function LoanManagement() {
 
       setShowPayment(false);
 
-      const updatedLoans = await fetchAll();
+      await fetchAll();
 
       setSelectedLoanId(loanId);
-
-      return updatedLoans;
     } catch (error) {
       setMsg(
         '❌ ' +
@@ -384,6 +394,7 @@ export default function LoanManagement() {
 
     setShowDisburse(false);
     setShowPayment(false);
+    setMsg('');
   };
 
   const handleUpdateLoan = async (e) => {
@@ -551,25 +562,25 @@ export default function LoanManagement() {
 
         <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
           <p className="text-sm text-slate-500">
-            Total Outstanding Interest
+            Total Loan Principal Collected
           </p>
 
-          <h2 className="text-xl font-bold text-orange-600 mt-2">
-            {fmt(totalInterest)}
+          <h2 className="text-xl font-bold text-blue-700 mt-2">
+            {fmt(totalPrincipalCollected)}
           </h2>
         </div>
 
         <div className="bg-white border border-emerald-200 rounded-xl p-5 shadow-sm">
           <p className="text-sm text-slate-500">
-            Total Amount Payable
+            Total Loan Amount Disbursed
           </p>
 
           <h2 className="text-xl font-bold text-emerald-700 mt-2">
-            {fmt(totalPayable)}
+            {fmt(totalLoanDisbursed)}
           </h2>
 
           <p className="text-xs text-slate-400 mt-1">
-            Principal + Outstanding Interest
+            Outstanding Principal + Principal Collected
           </p>
         </div>
 
@@ -1069,7 +1080,7 @@ export default function LoanManagement() {
         ) : (
 
           <div className="overflow-x-auto">
-            <table className="w-full text-sm min-w-[1100px]">
+            <table className="w-full text-sm min-w-[900px]">
 
               <thead className="bg-slate-50 text-slate-600">
                 <tr>
@@ -1078,8 +1089,6 @@ export default function LoanManagement() {
                   <th className="px-4 py-3 text-right">Loan Amount</th>
                   <th className="px-4 py-3 text-right">Rate</th>
                   <th className="px-4 py-3 text-right">Outstanding Principal</th>
-                  <th className="px-4 py-3 text-right">Outstanding Interest</th>
-                  <th className="px-4 py-3 text-right">Total Payable</th>
                   <th className="px-4 py-3 text-left">Next Due</th>
                   <th className="px-4 py-3 text-center">Status</th>
                   <th className="px-4 py-3 text-center">Payments</th>
@@ -1088,9 +1097,19 @@ export default function LoanManagement() {
               </thead>
 
               <tbody className="divide-y divide-slate-100">
-                {loans.map((loan) => {
-                  const payments = getPayments(loan);
+                {[...loans]
+                  .sort((a, b) => {
+                    const order = {
+                      active: 1,
+                      pending: 2,
+                      closed: 3
+                    };
 
+                    return (order[a.status?.toLowerCase()] ?? 4) -
+                          (order[b.status?.toLowerCase()] ?? 4);
+                  })
+                  .map((loan) => {
+                  const payments = getPayments(loan);
                   const isExpanded =
                     Number(selectedLoanId) === Number(loan.id);
 
@@ -1122,14 +1141,6 @@ export default function LoanManagement() {
 
                         <td className="px-4 py-3 text-right font-bold text-red-600">
                           {fmt(getPrincipal(loan))}
-                        </td>
-
-                        <td className="px-4 py-3 text-right font-bold text-orange-600">
-                          {fmt(getInterest(loan))}
-                        </td>
-
-                        <td className="px-4 py-3 text-right font-bold text-emerald-700">
-                          {fmt(getTotalPayable(loan))}
                         </td>
 
                         <td className="px-4 py-3">
@@ -1179,7 +1190,7 @@ export default function LoanManagement() {
 
                       {isExpanded && (
                         <tr>
-                          <td colSpan={11} className="bg-blue-50 px-4 py-4">
+                          <td colSpan={9} className="bg-blue-50 px-4 py-4">
 
                             <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
                               <div>
@@ -1340,8 +1351,8 @@ export default function LoanManagement() {
                                       <td className="py-3 px-3 text-right text-blue-700">
                                         {fmt(
                                           verified.reduce(
-                                            (sum, p) =>
-                                              sum + Number(p.amount || 0),
+                                            (sum, payment) =>
+                                              sum + Number(payment.amount || 0),
                                             0
                                           )
                                         )}
@@ -1350,8 +1361,8 @@ export default function LoanManagement() {
                                       <td className="py-3 px-3 text-right text-orange-600">
                                         {fmt(
                                           verified.reduce(
-                                            (sum, p) =>
-                                              sum + Number(p.interest_portion || 0),
+                                            (sum, payment) =>
+                                              sum + Number(payment.interest_portion || 0),
                                             0
                                           )
                                         )}
@@ -1360,8 +1371,8 @@ export default function LoanManagement() {
                                       <td className="py-3 px-3 text-right text-green-700">
                                         {fmt(
                                           verified.reduce(
-                                            (sum, p) =>
-                                              sum + Number(p.interest_paid || 0),
+                                            (sum, payment) =>
+                                              sum + Number(payment.interest_paid || 0),
                                             0
                                           )
                                         )}

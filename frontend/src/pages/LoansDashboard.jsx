@@ -20,6 +20,7 @@ function InfoCard({ label, value, icon, color = 'blue' }) {
         <span className="text-2xl">{icon}</span>
         <span className="text-sm font-medium opacity-80">{label}</span>
       </div>
+
       <p className="text-2xl font-bold">{value}</p>
     </div>
   );
@@ -107,6 +108,7 @@ function LoanCard({ loan, t, memberId, isAdmin, onDeletePayment }) {
             <p className="text-xs text-slate-400">
               {t('loans.disbursementDate')}
             </p>
+
             <p className="font-semibold text-slate-700">
               {fmtDate(loan.disbursement_date)}
             </p>
@@ -147,12 +149,7 @@ function LoanCard({ loan, t, memberId, isAdmin, onDeletePayment }) {
           color="red"
         />
 
-        <InfoCard
-          label="Total Amount Already Paid"
-          value={fmt(loan.total_paid)}
-          icon="✅"
-          color="green"
-        />
+        {/* TOTAL AMOUNT ALREADY PAID CARD REMOVED */}
 
         <InfoCard
           label="Last Payment Date"
@@ -170,7 +167,7 @@ function LoanCard({ loan, t, memberId, isAdmin, onDeletePayment }) {
 
       </div>
 
-      {/* TOTAL PAYABLE AND NEXT DUE DATE */}
+      {/* TOTAL OUTSTANDING BALANCE AND NEXT DUE DATE */}
 
       <div className="mx-5 mb-5 rounded-xl border-2 border-rose-200 bg-rose-50 p-5">
 
@@ -435,6 +432,7 @@ export default function LoansDashboard({ setTab }) {
     return (
       <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-red-600 text-center">
         {error}
+
         <button
           onClick={fetchLoans}
           className="block mx-auto mt-3 text-sm font-semibold underline"

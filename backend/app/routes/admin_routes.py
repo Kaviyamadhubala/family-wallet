@@ -42,14 +42,18 @@ def get_admin_dashboard_stats(
     current_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    total_members = db.query(Member).count()
-
+    # Count only active members.
     active_members = (
         db.query(Member)
         .join(User)
-        .filter(User.status == "active")
+        .filter(
+            User.status == "active",
+            Member.is_active == True
+        )
         .count()
     )
+
+    total_members = active_members
 
     pending_members = (
         db.query(User)
@@ -57,9 +61,9 @@ def get_admin_dashboard_stats(
         .count()
     )
 
+    # Keep all members here for historical financial recalculation.
     members = db.query(Member).all()
 
-    # Recalculate existing member financial accounts.
     for member in members:
         recalculate_member_finance(db, member.id)
 
@@ -75,8 +79,6 @@ def get_admin_dashboard_stats(
         .all()
     )
 
-    # Historical savings received.
-    # This does not decrease when a loan is disbursed.
     total_collected = round(
         sum(float(p.amount or 0) for p in verified_savings),
         2,
@@ -101,7 +103,6 @@ def get_admin_dashboard_stats(
     # LOAN DISBURSEMENTS
     # --------------------------------------------------------
 
-    # Include active and closed loans.
     all_loans = db.query(Loan).all()
 
     total_loan_disbursed = round(
@@ -119,13 +120,11 @@ def get_admin_dashboard_stats(
         .all()
     )
 
-    # Full repayment amount reduces principal.
     total_loan_principal_collected = round(
         sum(float(p.amount or 0) for p in verified_loan_payments),
         2,
     )
 
-    # Calculated loan interest.
     total_loan_interest_collected = round(
         sum(
             float(p.interest_portion or 0)
@@ -161,7 +160,6 @@ def get_admin_dashboard_stats(
             1,
         )
 
-    # Verified savings collected in the current month.
     current_month_savings = (
         db.query(Payment)
         .filter(
@@ -180,7 +178,6 @@ def get_admin_dashboard_stats(
         2,
     )
 
-    # Verified loan repayments in the current month.
     current_month_loan_payments = (
         db.query(LoanPayment)
         .filter(
@@ -191,7 +188,6 @@ def get_admin_dashboard_stats(
         .all()
     )
 
-    # Principal collected during the current month.
     current_month_loan_principal_collected = round(
         sum(
             float(p.amount or 0)
@@ -200,9 +196,6 @@ def get_admin_dashboard_stats(
         2,
     )
 
-    # Actual interest received during the current month.
-    # interest_paid is used instead of interest_portion
-    # because interest_portion represents calculated interest.
     current_month_loan_interest_collected = round(
         sum(
             float(p.interest_paid or 0)
@@ -211,8 +204,6 @@ def get_admin_dashboard_stats(
         2,
     )
 
-    # Current Month Status =
-    # Savings + Loan Principal + Loan Interest
     current_month_status = round(
         current_month_savings_collected
         + current_month_loan_principal_collected
@@ -223,14 +214,6 @@ def get_admin_dashboard_stats(
     # --------------------------------------------------------
     # AVAILABLE ORGANIZATION FUND
     # --------------------------------------------------------
-
-    # Savings received
-    # + loan repayments received
-    # - loans disbursed
-    #
-    # Loan interest is not added separately here because
-    # it is already included in the actual payment amount,
-    # when the repayment amount represents the full cash received.
 
     available_fund_balance = round(
         total_collected
@@ -243,7 +226,6 @@ def get_admin_dashboard_stats(
     # OUTSTANDING LOAN BALANCE
     # --------------------------------------------------------
 
-    # Use actual loan records, not member savings accounts.
     total_outstanding_balance = round(
         sum(
             float(loan.outstanding_principal or 0)
@@ -274,6 +256,7 @@ def get_admin_dashboard_stats(
         if (
             member.user
             and member.user.status == "active"
+            and member.is_active
             and member.id not in paid_member_ids
         ):
             account = member.financial_account
@@ -357,43 +340,35 @@ def get_admin_dashboard_stats(
         "active_members": active_members,
         "pending_members": pending_members,
 
-        # Historical savings
         "total_collected": total_collected,
         "total_paid_principal": total_paid_principal,
         "total_paid_interest": total_paid_interest,
         "total_original_principal": total_original_principal,
 
-        # Loan disbursement
         "total_loan_disbursed": total_loan_disbursed,
 
-        # Historical loan repayments
         "total_loan_principal_collected": total_loan_principal_collected,
         "total_loan_interest_collected": total_loan_interest_collected,
         "total_loan_repaid": total_loan_repaid,
 
-        # Current month status
         "current_month_savings_collected": current_month_savings_collected,
         "current_month_loan_principal_collected": current_month_loan_principal_collected,
         "current_month_loan_interest_collected": current_month_loan_interest_collected,
         "current_month_status": current_month_status,
 
-        # Available organization fund
         "available_fund_balance": available_fund_balance,
 
-        # Outstanding loans
         "total_outstanding_balance": total_outstanding_balance,
 
-        # Defaulters
         "unpaid_count": len(unpaid_members),
         "unpaid_members": unpaid_members,
 
-        # Monthly loan trend
         "monthly_trends": trends,
     }
 
 
 # ============================================================
-# GET ALL MEMBERS
+# GET ALL ACTIVE MEMBERS
 # ============================================================
 
 @router.get("/members")
@@ -403,18 +378,24 @@ def get_all_members(
     current_user: User = Depends(require_admin),
     db: Session = Depends(get_db)
 ):
-    query = db.query(Member).join(User)
+    # Show only active members.
+    query = (
+        db.query(Member)
+        .join(User)
+        .filter(
+            User.status == "active",
+            Member.is_active == True
+        )
+    )
 
     if search:
         search_filter = f"%{search}%"
+
         query = query.filter(
             (Member.full_name.ilike(search_filter))
             | (User.mobile_number.ilike(search_filter))
             | (User.username.ilike(search_filter))
         )
-
-    if status:
-        query = query.filter(User.status == status)
 
     members = query.order_by(Member.id.desc()).all()
 
@@ -975,7 +956,16 @@ def export_members_excel(
 
     ws.append(headers)
 
-    members = db.query(Member).all()
+    # Export only active members.
+    members = (
+        db.query(Member)
+        .join(User)
+        .filter(
+            User.status == "active",
+            Member.is_active == True
+        )
+        .all()
+    )
 
     for member in members:
         account = member.financial_account
@@ -1058,7 +1048,6 @@ def delete_member(
     username = user.username if user else f"member_{member_id}"
     user_id = user.id if user else None
 
-    # Delete related messages and notifications.
     if user_id:
         db.query(Message).filter(
             (Message.sender_id == user_id)
@@ -1069,22 +1058,18 @@ def delete_member(
             Notification.user_id == user_id
         ).delete(synchronize_session=False)
 
-    # Delete savings payments.
     db.query(Payment).filter(
         Payment.member_id == member_id
     ).delete(synchronize_session=False)
 
-    # Delete loan payments before deleting loans.
     db.query(LoanPayment).filter(
         LoanPayment.member_id == member_id
     ).delete(synchronize_session=False)
 
-    # Delete loans.
     db.query(Loan).filter(
         Loan.member_id == member_id
     ).delete(synchronize_session=False)
 
-    # Delete financial account.
     db.query(FinancialAccount).filter(
         FinancialAccount.member_id == member_id
     ).delete(synchronize_session=False)

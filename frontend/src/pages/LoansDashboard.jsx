@@ -4,6 +4,10 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import api from '../services/api';
 
+// ======================================================
+// INFO CARD
+// ======================================================
+
 function InfoCard({ label, value, icon, color = 'blue' }) {
   const colors = {
     blue: 'bg-blue-50 border-blue-200 text-blue-700',
@@ -20,11 +24,14 @@ function InfoCard({ label, value, icon, color = 'blue' }) {
         <span className="text-2xl">{icon}</span>
         <span className="text-sm font-medium opacity-80">{label}</span>
       </div>
-
       <p className="text-2xl font-bold">{value}</p>
     </div>
   );
 }
+
+// ======================================================
+// LOAN CARD
+// ======================================================
 
 function LoanCard({ loan, t, memberId, isAdmin, onDeletePayment }) {
   const [showPayments, setShowPayments] = useState(false);
@@ -32,10 +39,9 @@ function LoanCard({ loan, t, memberId, isAdmin, onDeletePayment }) {
   const fmt = (n) =>
     `₹${Number(n || 0).toLocaleString('en-IN', {
       minimumFractionDigits: 2,
-      maximumFractionDigits: 2
+      maximumFractionDigits: 2,
     })}`;
 
-  // Avoid timezone changes when formatting YYYY-MM-DD dates.
   const fmtDate = (date) => {
     if (!date) return '—';
 
@@ -52,11 +58,11 @@ function LoanCard({ loan, t, memberId, isAdmin, onDeletePayment }) {
   const principal = Number(loan.outstanding_principal || 0);
   const interest = Number(loan.outstanding_interest || 0);
 
-  const totalPayable = Number(
-    loan.total_payable ??
-    loan.total_outstanding ??
-    (principal + interest)
+  const nextMonthInterest = Number(
+    loan.next_month_interest || 0
   );
+
+  const totalPayable = principal + nextMonthInterest;
 
   const statusColors = {
     active: 'bg-green-100 text-green-700',
@@ -108,7 +114,6 @@ function LoanCard({ loan, t, memberId, isAdmin, onDeletePayment }) {
             <p className="text-xs text-slate-400">
               {t('loans.disbursementDate')}
             </p>
-
             <p className="font-semibold text-slate-700">
               {fmtDate(loan.disbursement_date)}
             </p>
@@ -143,25 +148,16 @@ function LoanCard({ loan, t, memberId, isAdmin, onDeletePayment }) {
         />
 
         <InfoCard
-          label="Outstanding Interest"
-          value={fmt(interest)}
+          label="Next Month Interest"
+          value={fmt(nextMonthInterest)}
           icon="📈"
           color="red"
         />
-
-        {/* TOTAL AMOUNT ALREADY PAID CARD REMOVED */}
 
         <InfoCard
           label="Last Payment Date"
           value={fmtDate(loan.last_payment_date)}
           icon="📅"
-          color="slate"
-        />
-
-        <InfoCard
-          label="Last Receipt Number"
-          value={loan.last_receipt_no || '—'}
-          icon="🧾"
           color="slate"
         />
 
@@ -183,7 +179,7 @@ function LoanCard({ loan, t, memberId, isAdmin, onDeletePayment }) {
             </p>
 
             <p className="text-xs text-rose-700 mt-1">
-              Outstanding Principal + Outstanding Interest
+              Outstanding Principal + Previously Unpaid Interest
             </p>
           </div>
 
@@ -208,17 +204,7 @@ function LoanCard({ loan, t, memberId, isAdmin, onDeletePayment }) {
         </div>
       </div>
 
-      {/* PAYMENT INFORMATION */}
-
-      <div className="mx-5 mb-5 rounded-lg bg-slate-50 border border-slate-200 p-4">
-        <p className="text-sm text-slate-600">
-          <strong>Transparent Accounting:</strong>{' '}
-          Your principal and interest are tracked separately.
-          Principal repayments reduce the principal balance.
-          Interest payments reduce outstanding interest only.
-          Every verified payment is reflected in your account.
-        </p>
-      </div>
+      {/* TRANSPARENT ACCOUNTING PARAGRAPH REMOVED */}
 
       {/* PAYMENT HISTORY */}
 
@@ -349,6 +335,10 @@ function LoanCard({ loan, t, memberId, isAdmin, onDeletePayment }) {
   );
 }
 
+// ======================================================
+// LOANS DASHBOARD
+// ======================================================
+
 export default function LoansDashboard({ setTab }) {
   const { token, user } = useAuth();
   const { t } = useLanguage();
@@ -364,7 +354,7 @@ export default function LoansDashboard({ setTab }) {
       setError('');
 
       const headers = {
-        Authorization: `Bearer ${token}`
+        Authorization: `Bearer ${token}`,
       };
 
       const res = await api.get(
@@ -391,6 +381,7 @@ export default function LoansDashboard({ setTab }) {
     fetchLoans();
   }, [fetchLoans]);
 
+  // Delete loan payment (admin only).
   const handleDeletePayment = async (paymentId) => {
     if (!window.confirm(
       'இந்த தவணை பதிவை நீக்கவா? / Delete this loan payment?'
@@ -403,8 +394,8 @@ export default function LoansDashboard({ setTab }) {
         `/api/loans/admin/payments/${paymentId}`,
         {
           headers: {
-            Authorization: `Bearer ${token}`
-          }
+            Authorization: `Bearer ${token}`,
+          },
         }
       );
 

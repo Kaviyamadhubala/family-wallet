@@ -75,7 +75,15 @@ def _get_total_outstanding(loan: Loan):
         _get_outstanding_principal(loan)
         + _get_outstanding_interest(loan)
     )
+def _get_next_month_interest(loan: Loan):
+    """
+    Estimate next month's interest on the current
+    outstanding principal using the loan's interest rate.
+    """
+    principal = _get_outstanding_principal(loan)
+    rate = _money(loan.interest_rate_percent)
 
+    return _money(principal * rate / 100)
 
 # ============================================================
 # NEXT DUE DATE
@@ -392,6 +400,7 @@ def _loan_summary(loan: Loan, db: Session):
         "outstanding_principal": outstanding_principal,
 
         "outstanding_interest": outstanding_interest,
+        "next_month_interest": _get_next_month_interest(loan),
 
         "total_outstanding": total_payable,
 

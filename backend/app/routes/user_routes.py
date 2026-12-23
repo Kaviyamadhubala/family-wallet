@@ -23,6 +23,54 @@ router = APIRouter(prefix="/api/user", tags=["User Operations"])
 
 
 # ==================================================
+# ORGANIZATION BANK BALANCE
+# ==================================================
+
+def get_organization_bank_balance(db: Session):
+
+    # Total verified savings collected
+    verified_savings = (
+        db.query(Payment)
+        .filter(Payment.status == "verified")
+        .all()
+    )
+
+    total_collected = sum(
+        float(p.amount or 0)
+        for p in verified_savings
+    )
+
+    # Total verified loan repayments
+    verified_loan_payments = (
+        db.query(LoanPayment)
+        .filter(LoanPayment.status == "verified")
+        .all()
+    )
+
+    # Total outstanding loan principal
+    all_loans = db.query(Loan).all()
+
+    outstanding_loan_principal = sum(
+        float(loan.outstanding_principal or 0)
+        for loan in all_loans
+    )
+
+    # Total interest actually collected
+    total_interest_collected = sum(
+        float(payment.interest_portion or 0)
+        for payment in verified_loan_payments
+    )
+
+    # Required organization bank balance
+    return round(
+        total_collected
+        - outstanding_loan_principal
+        + total_interest_collected,
+        2
+    )
+
+
+# ==================================================
 # COMMON FINANCIAL SUMMARY
 # ==================================================
 
@@ -38,7 +86,6 @@ def get_member_financial_summary(db: Session, member: Member):
 
     # ------------------------------------------
     # 1. SAVINGS
-    # Payment table contains savings records only.
     # ------------------------------------------
 
     savings_payments = (
@@ -68,7 +115,6 @@ def get_member_financial_summary(db: Session, member: Member):
 
     has_loan = len(loans) > 0
 
-    # Original loan amount from Loan records.
     original_principal = round(
         sum(float(loan.loan_amount or 0) for loan in loans),
         2
@@ -76,7 +122,6 @@ def get_member_financial_summary(db: Session, member: Member):
 
     # ------------------------------------------
     # 3. LOAN REPAYMENTS
-    # LoanPayment table contains loan repayments.
     # ------------------------------------------
 
     loan_ids = [loan.id for loan in loans]
@@ -94,11 +139,6 @@ def get_member_financial_summary(db: Session, member: Member):
             .all()
         )
 
-    # As per the existing loan calculation:
-    # Full repayment amount reduces principal.
-    # Interest is informational and is not added
-    # to the principal repayment amount.
-
     total_paid_principal = round(
         sum(float(p.amount or 0) for p in loan_payments),
         2
@@ -109,8 +149,6 @@ def get_member_financial_summary(db: Session, member: Member):
         2
     )
 
-    # Actual repayment amount.
-    # Do not add informational interest again.
     total_amount_paid = total_paid_principal
 
     # ------------------------------------------
@@ -133,13 +171,29 @@ def get_member_financial_summary(db: Session, member: Member):
         2
     )
 
+    # ------------------------------------------
+    # 5. NEXT MONTH INTEREST
+    # ------------------------------------------
+
+    next_month_interest = round(
+        sum(
+            (
+                float(loan.outstanding_principal or 0)
+                * float(loan.interest_rate_percent or 0)
+                / 100
+            )
+            for loan in loans
+        ),
+        2
+    )
+
     total_outstanding_balance = round(
         outstanding_principal + outstanding_interest,
         2
     )
 
     # ------------------------------------------
-    # 5. LOAN STATUS
+    # 6. LOAN STATUS
     # ------------------------------------------
 
     if not has_loan:
@@ -152,13 +206,19 @@ def get_member_financial_summary(db: Session, member: Member):
         loan_status = "active"
 
     # ------------------------------------------
-    # 6. INTEREST RATE
+    # 7. INTEREST RATE
     # ------------------------------------------
 
     interest_rate = (
         float(loans[-1].interest_rate_percent or 0)
         if loans else 0.0
     )
+
+    # ------------------------------------------
+    # 8. ORGANIZATION BANK BALANCE
+    # ------------------------------------------
+
+    organization_bank_balance = get_organization_bank_balance(db)
 
     return {
         "total_savings": total_savings,
@@ -181,12 +241,17 @@ def get_member_financial_summary(db: Session, member: Member):
 
         "outstanding_principal": outstanding_principal,
         "outstanding_interest": outstanding_interest,
+
+        "next_month_interest": next_month_interest,
+
         "total_outstanding_balance": total_outstanding_balance,
 
         "next_due_date": (
             account.next_due_date.isoformat()
             if account.next_due_date else None
-        )
+        ),
+
+        "organization_bank_balance": organization_bank_balance
     }
 
 
@@ -277,6 +342,8 @@ def get_user_dashboard(
         "outstanding_principal": financial["outstanding_principal"],
         "outstanding_interest": financial["outstanding_interest"],
 
+        "next_month_interest": financial["next_month_interest"],
+
         "remaining_balance": financial["total_outstanding_balance"],
 
         "next_payment_date": financial["next_due_date"],
@@ -288,7 +355,10 @@ def get_user_dashboard(
             if member.joined_date else None
         ),
 
-        # Recent savings payments only.
+        "organization_bank_balance": financial[
+            "organization_bank_balance"
+        ],
+
         "recent_payments": [
             {
                 "id": p.id,
@@ -356,9 +426,16 @@ def get_user_financial_details(
 
         "outstanding_principal": financial["outstanding_principal"],
         "outstanding_interest": financial["outstanding_interest"],
+
+        "next_month_interest": financial["next_month_interest"],
+
         "total_outstanding_balance": financial["total_outstanding_balance"],
 
-        "next_due_date": financial["next_due_date"]
+        "next_due_date": financial["next_due_date"],
+
+        "organization_bank_balance": financial[
+            "organization_bank_balance"
+        ]
     }
 
 

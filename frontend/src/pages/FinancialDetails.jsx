@@ -3,21 +3,25 @@ import React, { useState, useEffect } from 'react';
 import {
   PieChart,
   CheckCircle2,
-  Info,
   PiggyBank,
   Award,
+  Wallet,
 } from 'lucide-react';
 
 import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
 
 export default function FinancialDetails() {
-  const { lang, t } = useLanguage();
+  const { lang } = useLanguage();
 
   const [data, setData] = useState(null);
   const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+
+  const isTamil = lang === 'ta';
+
+  const tx = (tamil, english) => isTamil ? tamil : english;
 
   useEffect(() => {
     const fetchFinancialData = async () => {
@@ -26,6 +30,16 @@ export default function FinancialDetails() {
           api.get('/api/user/financial-details'),
           api.get('/api/user/dashboard'),
         ]);
+
+        console.log(
+          'Financial Details API:',
+          JSON.stringify(financialRes.data, null, 2)
+        );
+
+        console.log(
+          'Dashboard API:',
+          JSON.stringify(dashboardRes.data, null, 2)
+        );
 
         setData(financialRes.data);
         setDashboard(dashboardRes.data);
@@ -41,18 +55,21 @@ export default function FinancialDetails() {
   }, []);
 
   const formatCurrency = (value) => {
-    return `₹ ${Number(value || 0).toLocaleString('en-IN', {
+    const amount = Number(value || 0).toLocaleString('en-IN', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
-    })}`;
+    });
+
+    return '\u20B9 ' + amount;
   };
 
   if (loading) {
     return (
       <div className="py-20 text-center text-slate-500 font-semibold text-xs">
-        {lang === 'ta'
-          ? 'நிதி விவரங்கள் பெறப்படுகின்றன...'
-          : 'Loading financial details...'}
+        {tx(
+          'நிதி விவரங்கள் பெறப்படுகின்றன...',
+          'Loading financial details...'
+        )}
       </div>
     );
   }
@@ -61,17 +78,16 @@ export default function FinancialDetails() {
     return (
       <div className="kite-card p-8 text-center">
         <p className="text-sm font-semibold text-rose-600">
-          {lang === 'ta'
-            ? 'நிதி விவரங்களைப் பெற முடியவில்லை.'
-            : 'Unable to load financial details. Please refresh the page.'}
+          {tx(
+            'நிதி விவரங்களைப் பெற முடியவில்லை. பக்கத்தை மீண்டும் புதுப்பிக்கவும்.',
+            'Unable to load financial details. Please refresh the page.'
+          )}
         </p>
       </div>
     );
   }
 
-  // ------------------------------------------
   // SAVINGS
-  // ------------------------------------------
 
   const totalSavings = Number(
     dashboard.total_savings ??
@@ -79,9 +95,15 @@ export default function FinancialDetails() {
     0
   );
 
-  // ------------------------------------------
+  // ORGANIZATION BANK BALANCE
+
+  const organizationBankBalance = Number(
+    data.organization_bank_balance ??
+    dashboard.organization_bank_balance ??
+    0
+  );
+
   // LOAN DETAILS
-  // ------------------------------------------
 
   const originalPrincipal = Number(data.original_principal || 0);
   const totalPaidPrincipal = Number(data.total_paid_principal || 0);
@@ -89,12 +111,13 @@ export default function FinancialDetails() {
   const totalAmountPaid = Number(data.total_amount_paid || 0);
 
   const outstandingPrincipal = Number(data.outstanding_principal || 0);
-  const outstandingInterest = Number(data.outstanding_interest || 0);
 
-  const outstandingBalance = Number(
-    data.total_outstanding_balance ??
-    (outstandingPrincipal + outstandingInterest)
-  );
+  const outstandingInterest = Number(data.next_month_interest ?? 0);
+
+  const outstandingBalance =
+    outstandingPrincipal + outstandingInterest;
+
+  const actualUnpaidInterest = Number(data.outstanding_interest || 0);
 
   const loanStatus = data.loan_status || dashboard.loan_status;
 
@@ -109,7 +132,10 @@ export default function FinancialDetails() {
     hasLoan &&
     (
       loanStatus === 'completed' ||
-      outstandingBalance <= 0.01
+      (
+        outstandingPrincipal <= 0.01 &&
+        actualUnpaidInterest <= 0.01
+      )
     );
 
   const principalRepaidPercent = originalPrincipal > 0
@@ -121,9 +147,39 @@ export default function FinancialDetails() {
       )
     : 0;
 
-  // ------------------------------------------
+  // ORGANIZATION BANK BALANCE CARD
+
+  const BankBalanceSection = () => (
+    <div className="kite-card p-6 border-l-4 border-l-blue-600">
+      <div className="flex items-center gap-3">
+        <div className="p-3 rounded-xl bg-blue-50">
+          <Wallet className="w-7 h-7 text-blue-700" />
+        </div>
+
+        <div>
+          <p className="text-xs font-bold text-slate-500 uppercase">
+            {tx(
+              'நிறுவனத்தின் வங்கி இருப்பு',
+              'Organization Bank Balance'
+            )}
+          </p>
+
+          <p className="text-3xl font-black text-blue-800 mt-2">
+            {formatCurrency(organizationBankBalance)}
+          </p>
+        </div>
+      </div>
+
+      <p className="text-xs text-slate-500 mt-4">
+        {tx(
+          'அனைத்து உறுப்பினர்களுக்கும் பொதுவான நிறுவன வங்கி இருப்பு',
+          'Current organization balance visible to all members'
+        )}
+      </p>
+    </div>
+  );
+
   // COMMON SAVINGS SECTION
-  // ------------------------------------------
 
   const SavingsSection = () => (
     <div className="space-y-4">
@@ -132,9 +188,7 @@ export default function FinancialDetails() {
         <PiggyBank className="w-5 h-5 text-emerald-600" />
 
         <h2 className="text-base font-bold text-slate-800">
-          {lang === 'ta'
-            ? 'உங்கள் சேமிப்பு விவரங்கள்'
-            : 'Your Savings Details'}
+          {tx('உங்கள் சேமிப்பு விவரங்கள்', 'Your Savings Details')}
         </h2>
       </div>
 
@@ -144,9 +198,7 @@ export default function FinancialDetails() {
           <PiggyBank className="w-7 h-7 text-emerald-600" />
 
           <p className="text-xs font-semibold text-slate-500 uppercase">
-            {lang === 'ta'
-              ? 'மொத்த சேமிப்பு'
-              : 'Total Savings'}
+            {tx('மொத்த சேமிப்பு', 'Total Savings')}
           </p>
         </div>
 
@@ -155,18 +207,17 @@ export default function FinancialDetails() {
         </p>
 
         <p className="text-xs text-slate-500 mt-2">
-          {lang === 'ta'
-            ? 'இதுவரை சரிபார்க்கப்பட்ட மொத்த சேமிப்பு'
-            : 'Total verified savings collected till date'}
+          {tx(
+            'இதுவரை சரிபார்க்கப்பட்ட மொத்த சேமிப்பு',
+            'Total verified savings collected till date'
+          )}
         </p>
 
       </div>
     </div>
   );
 
-  // ==========================================
   // CASE 1: NO LOAN
-  // ==========================================
 
   if (!hasLoan) {
     return (
@@ -175,13 +226,14 @@ export default function FinancialDetails() {
         <div>
           <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2">
             <PiggyBank className="w-6 h-6 text-emerald-600" />
-            {lang === 'ta' ? 'சேமிப்பு விவரங்கள்' : 'Savings Details'}
+            {tx('சேமிப்பு விவரங்கள்', 'Savings Details')}
           </h1>
 
           <p className="text-xs text-slate-500 mt-1">
-            {lang === 'ta'
-              ? 'உங்கள் மொத்த சேமிப்பு விவரங்கள்'
-              : 'Your total savings and account balance'}
+            {tx(
+              'உங்கள் மொத்த சேமிப்பு விவரங்கள்',
+              'Your total savings and account balance'
+            )}
           </p>
         </div>
 
@@ -191,19 +243,23 @@ export default function FinancialDetails() {
 
             <div>
               <h2 className="font-bold text-emerald-900">
-                {lang === 'ta'
-                  ? 'உங்களுக்கு தற்போது கடன் இல்லை'
-                  : 'You Currently Have No Loan'}
+                {tx(
+                  'உங்களுக்கு தற்போது கடன் இல்லை',
+                  'You Currently Have No Loan'
+                )}
               </h2>
 
               <p className="text-xs text-emerald-700 mt-1">
-                {lang === 'ta'
-                  ? 'உங்கள் சேமிப்பு விவரங்கள் மட்டும் காட்டப்படுகின்றன.'
-                  : 'Only your savings details are displayed here.'}
+                {tx(
+                  'உங்கள் சேமிப்பு விவரங்கள் மட்டும் காட்டப்படுகின்றன.',
+                  'Only your savings details are displayed here.'
+                )}
               </p>
             </div>
           </div>
         </div>
+
+        <BankBalanceSection />
 
         <SavingsSection />
 
@@ -211,9 +267,7 @@ export default function FinancialDetails() {
     );
   }
 
-  // ==========================================
   // CASE 2: FULLY REPAID LOAN
-  // ==========================================
 
   if (loanCompleted) {
     return (
@@ -222,13 +276,14 @@ export default function FinancialDetails() {
         <div>
           <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2">
             <PieChart className="w-6 h-6 text-teal-600" />
-            {lang === 'ta' ? 'நிதி விவரங்கள்' : 'Financial Details'}
+            {tx('நிதி விவரங்கள்', 'Financial Details')}
           </h1>
 
           <p className="text-xs text-slate-500 mt-1">
-            {lang === 'ta'
-              ? 'உங்கள் கடன் மற்றும் சேமிப்பு விவரங்கள்'
-              : 'Your loan repayment and savings details'}
+            {tx(
+              'உங்கள் கடன் மற்றும் சேமிப்பு விவரங்கள்',
+              'Your loan repayment and savings details'
+            )}
           </p>
         </div>
 
@@ -241,15 +296,17 @@ export default function FinancialDetails() {
 
             <div>
               <h2 className="text-xl font-black text-emerald-900">
-                {lang === 'ta'
-                  ? 'கடன் முழுமையாக செலுத்தப்பட்டது!'
-                  : 'Loan Fully Repaid!'}
+                {tx(
+                  'கடன் முழுமையாக செலுத்தப்பட்டது!',
+                  'Loan Fully Repaid!'
+                )}
               </h2>
 
               <p className="text-sm text-emerald-700 mt-1">
-                {lang === 'ta'
-                  ? 'நிலுவைத் தொகை எதுவும் இல்லை.'
-                  : 'Congratulations! You have no outstanding loan balance.'}
+                {tx(
+                  'நிலுவைத் தொகை எதுவும் இல்லை.',
+                  'Congratulations! You have no outstanding loan balance.'
+                )}
               </p>
             </div>
 
@@ -260,7 +317,7 @@ export default function FinancialDetails() {
 
           <div className="kite-card p-5 border-l-4 border-l-blue-600">
             <p className="text-xs font-semibold text-slate-500 uppercase">
-              {lang === 'ta' ? 'ஆரம்ப கடன் தொகை' : 'Original Loan Amount'}
+              {tx('ஆரம்ப கடன் தொகை', 'Original Loan Amount')}
             </p>
 
             <p className="text-2xl font-black text-slate-900 mt-2">
@@ -270,7 +327,7 @@ export default function FinancialDetails() {
 
           <div className="kite-card p-5 border-l-4 border-l-emerald-600">
             <p className="text-xs font-semibold text-slate-500 uppercase">
-              {lang === 'ta' ? 'மொத்தம் செலுத்தியது' : 'Total Amount Paid'}
+              {tx('மொத்தம் செலுத்தியது', 'Total Amount Paid')}
             </p>
 
             <p className="text-2xl font-black text-emerald-700 mt-2">
@@ -280,21 +337,24 @@ export default function FinancialDetails() {
 
           <div className="kite-card p-5 border-l-4 border-l-emerald-600">
             <p className="text-xs font-semibold text-slate-500 uppercase">
-              {lang === 'ta' ? 'நிலுவைத் தொகை' : 'Outstanding Balance'}
+              {tx('நிலுவைத் தொகை', 'Outstanding Balance')}
             </p>
 
             <p className="text-2xl font-black text-emerald-700 mt-2">
-              {formatCurrency(outstandingBalance)}
+              {formatCurrency(0)}
             </p>
 
             <p className="text-xs text-emerald-600 mt-2">
-              {lang === 'ta'
-                ? 'கடன் முழுமையாக செலுத்தப்பட்டது'
-                : 'No payment pending'}
+              {tx(
+                'கடன் முழுமையாக செலுத்தப்பட்டது',
+                'No payment pending'
+              )}
             </p>
           </div>
 
         </div>
+
+        <BankBalanceSection />
 
         <SavingsSection />
 
@@ -302,9 +362,7 @@ export default function FinancialDetails() {
     );
   }
 
-  // ==========================================
   // CASE 3: ACTIVE LOAN
-  // ==========================================
 
   return (
     <div className="space-y-6">
@@ -312,11 +370,14 @@ export default function FinancialDetails() {
       <div>
         <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
           <PieChart className="w-6 h-6 text-teal-600" />
-          <span>{t('financial.title')}</span>
+          {tx('நிதி விவரங்கள்', 'Financial Details')}
         </h1>
 
         <p className="text-xs text-slate-500 mt-1">
-          {t('financial.subtitle')}
+          {tx(
+            'உங்கள் கடன் மற்றும் சேமிப்பு விவரங்கள்',
+            'Your loan and savings details'
+          )}
         </p>
       </div>
 
@@ -328,23 +389,24 @@ export default function FinancialDetails() {
 
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-teal-300">
-              {lang === 'ta'
-                ? 'அசல் அடைவு முன்னேற்றம்'
-                : 'Principal Repayment Progress'}
+              {tx(
+                'அசல் அடைவு முன்னேற்றம்',
+                'Principal Repayment Progress'
+              )}
             </span>
 
             <div className="text-3xl font-black mt-1">
               {principalRepaidPercent}%
 
               <span className="text-sm font-normal text-slate-300 ml-2">
-                {lang === 'ta' ? 'அடைக்கப்பட்டது' : 'Repaid'}
+                {tx('அடைக்கப்பட்டது', 'Repaid')}
               </span>
             </div>
           </div>
 
           <div className="text-right">
             <span className="text-xs text-slate-400 block">
-              {t('financial.totalOutstanding')}
+              {tx('மொத்த நிலுவை', 'Total Outstanding')}
             </span>
 
             <span className="text-2xl font-bold text-rose-400">
@@ -357,18 +419,18 @@ export default function FinancialDetails() {
         <div className="w-full bg-slate-700/60 rounded-full h-3 overflow-hidden p-0.5">
           <div
             className="bg-gradient-to-r from-teal-400 to-emerald-400 h-full rounded-full transition-all duration-500"
-            style={{ width: `${principalRepaidPercent}%` }}
+            style={{ width: principalRepaidPercent + '%' }}
           />
         </div>
 
         <div className="flex justify-between text-xs text-slate-300 mt-2">
           <span>
-            {lang === 'ta' ? 'செலுத்திய அசல்' : 'Paid'}:{' '}
+            {tx('செலுத்திய அசல்', 'Paid')}:{' '}
             {formatCurrency(totalPaidPrincipal)}
           </span>
 
           <span>
-            {lang === 'ta' ? 'மொத்த அசல்' : 'Total'}:{' '}
+            {tx('மொத்த அசல்', 'Total')}:{' '}
             {formatCurrency(originalPrincipal)}
           </span>
         </div>
@@ -381,7 +443,7 @@ export default function FinancialDetails() {
 
         <div className="kite-card p-5 border-l-4 border-l-blue-600">
           <p className="text-xs font-semibold text-slate-500 uppercase">
-            {t('financial.originalPrincipal')} (அசல்)
+            {tx('ஆரம்ப கடன் தொகை', 'Original Loan Amount')} ({tx('அசல்', 'Principal')})
           </p>
 
           <p className="text-2xl font-black text-slate-900 mt-1">
@@ -389,33 +451,37 @@ export default function FinancialDetails() {
           </p>
 
           <p className="text-xs text-slate-500 mt-2">
-            {lang === 'ta' ? 'ஆரம்ப கடன் தொகை' : 'Initial loan amount borrowed'}
+            {tx(
+              'ஆரம்பத்தில் பெற்ற கடன் தொகை',
+              'Initial loan amount borrowed'
+            )}
           </p>
         </div>
 
         <div className="kite-card p-5 border-l-4 border-l-teal-600">
           <p className="text-xs font-semibold text-slate-500 uppercase">
-            {t('financial.interestRate')} (வட்டி விகிதம்)
+            {tx('வட்டி விகிதம்', 'Interest Rate')}
           </p>
 
           <p className="text-2xl font-black text-teal-700 mt-1">
             {Number(data.interest_rate_percent || 0)}%
 
             <span className="text-xs font-normal text-slate-500 ml-2">
-              {lang === 'ta' ? 'மாதத்திற்கு' : 'per month'}
+              {tx('மாதத்திற்கு', 'per month')}
             </span>
           </p>
 
           <p className="text-xs text-slate-500 mt-2">
-            {lang === 'ta'
-              ? 'நிர்வாகியால் அங்கீகரிக்கப்பட்ட மாத வட்டி'
-              : 'Monthly simple interest calculation'}
+            {tx(
+              'மாத வட்டி கணக்கீடு',
+              'Monthly simple interest calculation'
+            )}
           </p>
         </div>
 
         <div className="kite-card p-5 border-l-4 border-l-indigo-600">
           <p className="text-xs font-semibold text-slate-500 uppercase">
-            {t('financial.monthlyDue')} (மாத தவணை)
+            {tx('மாத தவணை', 'Monthly Installment')}
           </p>
 
           <p className="text-2xl font-black text-indigo-700 mt-1">
@@ -423,15 +489,16 @@ export default function FinancialDetails() {
           </p>
 
           <p className="text-xs text-slate-500 mt-2">
-            {lang === 'ta'
-              ? 'ஒவ்வொரு மாதமும் செலுத்த வேண்டிய தொகை'
-              : 'Fixed installment payable each month'}
+            {tx(
+              'ஒவ்வொரு மாதமும் செலுத்த வேண்டிய தொகை',
+              'Fixed installment payable each month'
+            )}
           </p>
         </div>
 
         <div className="kite-card p-5 border-l-4 border-l-emerald-600">
           <p className="text-xs font-semibold text-slate-500 uppercase">
-            {lang === 'ta' ? 'செலுத்திய மொத்த தொகை' : 'Amount Already Paid'}
+            {tx('செலுத்திய மொத்த தொகை', 'Amount Already Paid')}
           </p>
 
           <p className="text-2xl font-black text-emerald-700 mt-1">
@@ -440,18 +507,20 @@ export default function FinancialDetails() {
 
           <div className="mt-2 text-xs text-slate-600 flex flex-wrap justify-between gap-2">
             <span>
-              {t('financial.paidPrincipal')}: {formatCurrency(totalPaidPrincipal)}
+              {tx('செலுத்திய அசல்', 'Paid Principal')}:{' '}
+              {formatCurrency(totalPaidPrincipal)}
             </span>
 
             <span>
-              {t('financial.paidInterest')}: {formatCurrency(totalPaidInterest)}
+              {tx('செலுத்திய வட்டி', 'Paid Interest')}:{' '}
+              {formatCurrency(totalPaidInterest)}
             </span>
           </div>
         </div>
 
         <div className="kite-card p-5 border-l-4 border-l-amber-500">
           <p className="text-xs font-semibold text-slate-500 uppercase">
-            {t('financial.outstandingPrincipal')} (மீதமுள்ள அசல்)
+            {tx('மீதமுள்ள அசல்', 'Outstanding Principal')}
           </p>
 
           <p className="text-2xl font-black text-amber-800 mt-1">
@@ -459,15 +528,16 @@ export default function FinancialDetails() {
           </p>
 
           <p className="text-xs text-slate-500 mt-2">
-            {lang === 'ta'
-              ? 'அசல் கடன் கழிவு போக மீதமுள்ள தொகை'
-              : 'Remaining principal yet to be paid'}
+            {tx(
+              'அசல் கடனில் செலுத்தாமல் மீதமுள்ள தொகை',
+              'Remaining principal yet to be paid'
+            )}
           </p>
         </div>
 
         <div className="kite-card p-5 border-l-4 border-l-orange-500">
           <p className="text-xs font-semibold text-slate-500 uppercase">
-            {t('financial.outstandingInterest')} (மீதமுள்ள வட்டி)
+            {tx('மீதமுள்ள வட்டி', 'Outstanding Interest')}
           </p>
 
           <p className="text-2xl font-black text-orange-800 mt-1">
@@ -475,9 +545,10 @@ export default function FinancialDetails() {
           </p>
 
           <p className="text-xs text-slate-500 mt-2">
-            {lang === 'ta'
-              ? 'நடப்பு மாதத்திற்கு கணக்கிடப்பட்ட வட்டி'
-              : 'Accrued interest for the current month'}
+            {tx(
+              'அடுத்த மாதத்திற்கான மதிப்பிடப்பட்ட வட்டி',
+              'Estimated interest for next month'
+            )}
           </p>
         </div>
 
@@ -489,7 +560,7 @@ export default function FinancialDetails() {
 
         <div>
           <span className="text-xs uppercase tracking-widest font-black text-rose-700">
-            {t('financial.totalOutstanding')} (மொத்த நிலுவை)
+            {tx('மொத்த நிலுவை', 'Total Outstanding')}
           </span>
 
           <p className="text-3xl font-black text-rose-900 mt-1">
@@ -497,15 +568,16 @@ export default function FinancialDetails() {
           </p>
 
           <p className="text-xs text-rose-700 mt-1">
-            {lang === 'ta'
-              ? 'மீதமுள்ள அசல் + வட்டி'
-              : 'Sum of Outstanding Principal and Outstanding Interest.'}
+            {tx(
+              'மீதமுள்ள அசல் + அடுத்த மாத வட்டி',
+              'Outstanding Principal + Next Month Interest'
+            )}
           </p>
         </div>
 
         <div className="text-right">
           <span className="text-xs font-bold text-slate-500 block">
-            {t('financial.nextDue')}
+            {tx('அடுத்த தவணை தேதி', 'Next Due Date')}
           </span>
 
           <span className="text-lg font-black text-slate-800">
@@ -515,27 +587,7 @@ export default function FinancialDetails() {
 
       </div>
 
-      {/* FORMULA */}
-
-      <div className="p-4 rounded-xl bg-slate-100 text-slate-600 text-xs flex items-start gap-2.5">
-
-        <Info className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
-
-        <p className="leading-relaxed">
-          <strong>
-            {lang === 'ta'
-              ? 'வெளிப்படையான கணக்கீடு'
-              : 'Transparent Accounting'}:
-          </strong>{' '}
-
-          {t('financial.calculationFormula')}{' '}
-
-          {lang === 'ta'
-            ? 'நிர்வாகியால் உள்ளிடப்படும் ஒவ்வொரு கட்டணமும் சரிபார்க்கப்பட்டு உங்கள் கணக்கில் புதுப்பிக்கப்படுகிறது.'
-            : 'Every payment entered by the admin is verified and updated in your account.'}
-        </p>
-
-      </div>
+      <BankBalanceSection />
 
     </div>
   );

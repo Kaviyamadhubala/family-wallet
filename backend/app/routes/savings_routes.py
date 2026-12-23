@@ -370,13 +370,20 @@ def my_savings_history(
 # =========================================================
 
 @router.get("/admin/all-members-summary")
+
+@router.get("/admin/all-members-summary")
 def admin_all_savings_summary(
     current_user: User = Depends(require_admin),
     db: Session = Depends(get_db)
 ):
-
+    # Show only active members.
     members = (
         db.query(Member)
+        .join(User, Member.user_id == User.id)
+        .filter(
+            Member.is_active == True,
+            User.status == "active"
+        )
         .order_by(Member.id.asc())
         .all()
     )
@@ -391,26 +398,16 @@ def admin_all_savings_summary(
     result = []
 
     for member in members:
-
         user = member.user
 
         if not user:
             continue
 
-        account = get_financial_account(
-            db,
-            member.id
-        )
+        account = get_financial_account(db, member.id)
 
-        total_saved = calculate_total_saved(
-            db,
-            member.id
-        )
+        total_saved = calculate_total_saved(db, member.id)
 
-        last_payment = get_last_payment(
-            db,
-            member.id
-        )
+        last_payment = get_last_payment(db, member.id)
 
         monthly_contribution = (
             float(account.monthly_installment or 0)
@@ -419,19 +416,12 @@ def admin_all_savings_summary(
 
         outstanding = get_outstanding_balance(account)
 
-        next_due = get_next_due_date(
-            db,
-            account
-        )
+        next_due = get_next_due_date(db, account)
 
         result.append({
-
             "member_id": member.id,
-
             "full_name": member.full_name,
-
             "mobile_number": user.mobile_number,
-
             "status": user.status,
 
             "monthly_contribution": round(
@@ -467,14 +457,12 @@ def admin_all_savings_summary(
 
             "next_due_date": next_due.isoformat(),
 
-            # Same organization-wide month count for every row.
             "first_savings_payment_date": (
                 first_payment_date.isoformat()
                 if first_payment_date else None
             ),
 
             "total_months_till_now": total_months_till_now
-
         })
 
     return result

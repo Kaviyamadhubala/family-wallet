@@ -8,16 +8,14 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
-
     VitePWA({
       registerType: 'autoUpdate',
-
       includeAssets: ['favicon.ico'],
 
       manifest: {
-        name: 'Family Wallet',
-        short_name: 'Family Wallet',
-        description: 'Family Savings and Loan Management App',
+        name: 'குடும்ப சுயஉதவி குழு',
+        short_name: 'குடும்ப சுயஉதவி குழு',
+        description: 'குடும்ப சுயஉதவி குழு சேமிப்பு மற்றும் கடன் மேலாண்மை செயலி',
         theme_color: '#2563eb',
         background_color: '#ffffff',
         display: 'standalone',
@@ -42,6 +40,6 @@ export default defineConfig({
 
   server: {
     port: 5173,
-    host: true,
+    host: true
   }
 });

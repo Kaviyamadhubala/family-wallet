@@ -1,4 +1,3 @@
-```jsx
 import React, { useState, useEffect } from 'react';
 import {
   PieChart,
@@ -646,4 +645,3 @@ export default function FinancialDetails() {
     </div>
   );
 }
-```

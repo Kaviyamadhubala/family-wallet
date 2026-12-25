@@ -1,4 +1,4 @@
-
+```jsx
 import React, { useState, useEffect } from 'react';
 import {
   PieChart,
@@ -167,7 +167,7 @@ export default function FinancialDetails() {
           <p className="text-xs font-bold text-slate-500 uppercase">
             {tx(
               'குழுவின் நிலுவை கடன் தொகை',
-              ' Group\'s Outstanding Loan Balance'
+              "Group's Outstanding Loan Balance"
             )}
           </p>
 
@@ -236,7 +236,7 @@ export default function FinancialDetails() {
         <PiggyBank className="w-5 h-5 text-emerald-600" />
 
         <h2 className="text-base font-bold text-slate-800">
-          {tx('உங்கள் சேமிப்பு விவரங்கள்', 'Your Savings Details')}
+          {tx('எனது சேமிப்பு விவரங்கள்', 'My Savings Details')}
         </h2>
       </div>
 
@@ -307,9 +307,9 @@ export default function FinancialDetails() {
           </div>
         </div>
 
-        <GroupFinancialSection />
-
         <SavingsSection />
+
+        <GroupFinancialSection />
 
       </div>
     );
@@ -402,9 +402,9 @@ export default function FinancialDetails() {
 
         </div>
 
-        <GroupFinancialSection />
-
         <SavingsSection />
+
+        <GroupFinancialSection />
 
       </div>
     );
@@ -635,6 +635,10 @@ export default function FinancialDetails() {
 
       </div>
 
+      {/* MY SAVINGS DETAILS */}
+
+      <SavingsSection />
+
       {/* GROUP FINANCIAL BALANCES */}
 
       <GroupFinancialSection />
@@ -642,3 +646,4 @@ export default function FinancialDetails() {
     </div>
   );
 }
+```

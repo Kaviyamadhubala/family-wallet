@@ -6,6 +6,7 @@ import {
   PiggyBank,
   Award,
   Wallet,
+  Landmark,
 } from 'lucide-react';
 
 import api from '../services/api';
@@ -95,9 +96,15 @@ export default function FinancialDetails() {
     0
   );
 
-  // ORGANIZATION BANK BALANCE
+  // GROUP FINANCIAL BALANCES
 
-  const organizationBankBalance = Number(
+  const groupOutstandingLoanBalance = Number(
+    data.group_outstanding_loan_balance ??
+    dashboard.group_outstanding_loan_balance ??
+    0
+  );
+
+  const groupBankBalance = Number(
     data.organization_bank_balance ??
     dashboard.organization_bank_balance ??
     0
@@ -147,7 +154,39 @@ export default function FinancialDetails() {
       )
     : 0;
 
-  // ORGANIZATION BANK BALANCE CARD
+  // GROUP OUTSTANDING LOAN BALANCE CARD
+
+  const GroupOutstandingLoanSection = () => (
+    <div className="kite-card p-6 border-l-4 border-l-amber-500">
+      <div className="flex items-center gap-3">
+        <div className="p-3 rounded-xl bg-amber-50">
+          <Landmark className="w-7 h-7 text-amber-700" />
+        </div>
+
+        <div>
+          <p className="text-xs font-bold text-slate-500 uppercase">
+            {tx(
+              'குழுவின் நிலுவை கடன் தொகை',
+              ' Group\'s Outstanding Loan Balance'
+            )}
+          </p>
+
+          <p className="text-3xl font-black text-amber-800 mt-2">
+            {formatCurrency(groupOutstandingLoanBalance)}
+          </p>
+        </div>
+      </div>
+
+      <p className="text-xs text-slate-500 mt-4">
+        {tx(
+          'குழுவின் அனைத்து உறுப்பினர்களின் மீதமுள்ள அசல் மற்றும் வட்டி தொகை',
+          'Total outstanding principal and interest of all group members'
+        )}
+      </p>
+    </div>
+  );
+
+  // GROUP BANK BALANCE CARD
 
   const BankBalanceSection = () => (
     <div className="kite-card p-6 border-l-4 border-l-blue-600">
@@ -159,23 +198,32 @@ export default function FinancialDetails() {
         <div>
           <p className="text-xs font-bold text-slate-500 uppercase">
             {tx(
-              'நிறுவனத்தின் வங்கி இருப்பு',
-              'Organization Bank Balance'
+              'குழுவின் வங்கி இருப்பு',
+              "Group's Bank Balance"
             )}
           </p>
 
           <p className="text-3xl font-black text-blue-800 mt-2">
-            {formatCurrency(organizationBankBalance)}
+            {formatCurrency(groupBankBalance)}
           </p>
         </div>
       </div>
 
       <p className="text-xs text-slate-500 mt-4">
         {tx(
-          'அனைத்து உறுப்பினர்களுக்கும் பொதுவான நிறுவன வங்கி இருப்பு',
-          'Current organization balance visible to all members'
+          'அனைத்து உறுப்பினர்களுக்கும் பொதுவான குழுவின் தற்போதைய வங்கி இருப்பு',
+          'Current group bank balance visible to all members'
         )}
       </p>
+    </div>
+  );
+
+  // COMMON GROUP FINANCIAL SECTION
+
+  const GroupFinancialSection = () => (
+    <div className="space-y-4">
+      <GroupOutstandingLoanSection />
+      <BankBalanceSection />
     </div>
   );
 
@@ -259,7 +307,7 @@ export default function FinancialDetails() {
           </div>
         </div>
 
-        <BankBalanceSection />
+        <GroupFinancialSection />
 
         <SavingsSection />
 
@@ -354,7 +402,7 @@ export default function FinancialDetails() {
 
         </div>
 
-        <BankBalanceSection />
+        <GroupFinancialSection />
 
         <SavingsSection />
 
@@ -587,7 +635,9 @@ export default function FinancialDetails() {
 
       </div>
 
-      <BankBalanceSection />
+      {/* GROUP FINANCIAL BALANCES */}
+
+      <GroupFinancialSection />
 
     </div>
   );

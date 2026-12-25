@@ -71,6 +71,36 @@ def get_organization_bank_balance(db: Session):
 
 
 # ==================================================
+# GROUP OUTSTANDING LOAN BALANCE
+# ==================================================
+
+def get_group_outstanding_loan_balance(db: Session):
+
+    # Recalculate every member's financial records,
+    # exactly as done in the Admin Dashboard.
+
+    all_members = db.query(Member).all()
+
+    for group_member in all_members:
+        recalculate_member_finance(db, group_member.id)
+
+    # Fetch all loans after recalculation
+    all_loans = db.query(Loan).all()
+
+    # Exact same calculation used in Admin Dashboard
+    total_outstanding_balance = round(
+        sum(
+            float(loan.outstanding_principal or 0)
+            + float(loan.outstanding_interest or 0)
+            for loan in all_loans
+        ),
+        2
+    )
+
+    return total_outstanding_balance
+
+
+# ==================================================
 # COMMON FINANCIAL SUMMARY
 # ==================================================
 
@@ -103,7 +133,7 @@ def get_member_financial_summary(db: Session, member: Member):
     )
 
     # ------------------------------------------
-    # 2. LOANS
+    # 2. MEMBER LOANS
     # ------------------------------------------
 
     loans = (
@@ -121,7 +151,7 @@ def get_member_financial_summary(db: Session, member: Member):
     )
 
     # ------------------------------------------
-    # 3. LOAN REPAYMENTS
+    # 3. MEMBER LOAN REPAYMENTS
     # ------------------------------------------
 
     loan_ids = [loan.id for loan in loans]
@@ -152,7 +182,7 @@ def get_member_financial_summary(db: Session, member: Member):
     total_amount_paid = total_paid_principal
 
     # ------------------------------------------
-    # 4. OUTSTANDING BALANCES
+    # 4. MEMBER OUTSTANDING BALANCES
     # ------------------------------------------
 
     outstanding_principal = round(
@@ -193,7 +223,7 @@ def get_member_financial_summary(db: Session, member: Member):
     )
 
     # ------------------------------------------
-    # 6. LOAN STATUS
+    # 6. MEMBER LOAN STATUS
     # ------------------------------------------
 
     if not has_loan:
@@ -215,10 +245,16 @@ def get_member_financial_summary(db: Session, member: Member):
     )
 
     # ------------------------------------------
-    # 8. ORGANIZATION BANK BALANCE
+    # 8. GROUP FINANCIAL BALANCES
     # ------------------------------------------
 
-    organization_bank_balance = get_organization_bank_balance(db)
+    group_outstanding_loan_balance = (
+        get_group_outstanding_loan_balance(db)
+    )
+
+    organization_bank_balance = (
+        get_organization_bank_balance(db)
+    )
 
     return {
         "total_savings": total_savings,
@@ -251,7 +287,14 @@ def get_member_financial_summary(db: Session, member: Member):
             if account.next_due_date else None
         ),
 
-        "organization_bank_balance": organization_bank_balance
+        # Group-wide balance, not individual member balance
+        "group_outstanding_loan_balance": (
+            group_outstanding_loan_balance
+        ),
+
+        "organization_bank_balance": (
+            organization_bank_balance
+        )
     }
 
 
@@ -355,6 +398,10 @@ def get_user_dashboard(
             if member.joined_date else None
         ),
 
+        "group_outstanding_loan_balance": financial[
+            "group_outstanding_loan_balance"
+        ],
+
         "organization_bank_balance": financial[
             "organization_bank_balance"
         ],
@@ -429,9 +476,16 @@ def get_user_financial_details(
 
         "next_month_interest": financial["next_month_interest"],
 
-        "total_outstanding_balance": financial["total_outstanding_balance"],
+        "total_outstanding_balance": financial[
+            "total_outstanding_balance"
+        ],
 
         "next_due_date": financial["next_due_date"],
+
+        # Group-wide balance for all members
+        "group_outstanding_loan_balance": financial[
+            "group_outstanding_loan_balance"
+        ],
 
         "organization_bank_balance": financial[
             "organization_bank_balance"

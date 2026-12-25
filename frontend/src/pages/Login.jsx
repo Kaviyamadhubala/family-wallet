@@ -1,4 +1,3 @@
-```jsx
 import React, { useState } from 'react';
 import {
   Eye,
@@ -434,4 +433,3 @@ export default function Login() {
     </div>
   );
 }
-```

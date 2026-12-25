@@ -1,12 +1,10 @@
-
+```jsx
 import React, { useState } from 'react';
 import {
   Eye,
   EyeOff,
   Lock,
   User,
-  Phone,
-  Shield,
   ArrowRight,
   KeyRound,
   CheckCircle2,
@@ -17,7 +15,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import api from '../services/api';
 
-export default function Login({ onGoToRegister }) {
+export default function Login() {
   const { login } = useAuth();
   const { lang, toggleLanguage, t } = useLanguage();
 
@@ -140,12 +138,6 @@ export default function Login({ onGoToRegister }) {
     }
   };
 
-  // Fill demo credentials
-  const fillDemo = (u, p) => {
-    setUsernameOrMobile(u);
-    setPassword(p);
-  };
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-100 via-sky-50 to-teal-50 flex items-center justify-center p-4">
 
@@ -163,7 +155,6 @@ export default function Login({ onGoToRegister }) {
 
         {/* Brand Card */}
         <div className="text-center mb-6">
-
           <div className="inline-flex w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-700 via-blue-600 to-teal-500 items-center justify-center text-white shadow-lg font-black text-2xl mb-3">
             ₹
           </div>
@@ -179,7 +170,6 @@ export default function Login({ onGoToRegister }) {
               ? 'ஒன்றிணைவோம், சேமிப்போம், உயர்வோம்'
               : "Let's Unite, Save, and Prosper"}
           </p>
-
         </div>
 
         {/* Login Form */}
@@ -234,7 +224,6 @@ export default function Login({ onGoToRegister }) {
             {/* Password */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
                   {t('auth.password')}
                 </label>
@@ -251,7 +240,6 @@ export default function Login({ onGoToRegister }) {
                 >
                   {t('auth.forgotPassword')}
                 </button>
-
               </div>
 
               <div className="relative">
@@ -301,56 +289,6 @@ export default function Login({ onGoToRegister }) {
             </button>
 
           </form>
-
-          {/* Demo Credentials */}
-          <div className="mt-6 pt-5 border-t border-slate-100">
-
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 text-center mb-2.5">
-              {lang === 'ta'
-                ? 'விரைவு சோதனை கணக்குகள்'
-                : 'Quick Demo Logins'}
-            </p>
-
-            <div className="grid grid-cols-2 gap-2">
-
-              <button
-                type="button"
-                onClick={() =>
-                  fillDemo('mutheeshwari', 'Admin@123')
-                }
-                className="p-2 text-xs font-semibold rounded-lg bg-blue-50 text-blue-800 hover:bg-blue-100 border border-blue-200 text-center transition-colors"
-              >
-                {lang === 'ta'
-                  ? 'முத்தீஸ்வரி (நிர்வாகி & உறுப்பினர்)'
-                  : 'Mutheeshwari (Admin & Member)'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  fillDemo('Kaviya', 'User@123')
-                }
-                className="p-2 text-xs font-semibold rounded-lg bg-teal-50 text-teal-800 hover:bg-teal-100 border border-teal-200 text-center transition-colors"
-              >
-                {lang === 'ta'
-                  ? 'உறுப்பினர் (காவியா)'
-                  : 'Member (Kaviya)'}
-              </button>
-
-            </div>
-          </div>
-
-          {/* Register Prompt */}
-          <div className="mt-5 text-center">
-            <button
-              type="button"
-              onClick={onGoToRegister}
-              className="text-xs font-semibold text-slate-600 hover:text-blue-700 hover:underline"
-            >
-              {t('auth.dontHaveAccount')}
-            </button>
-          </div>
-
         </div>
       </div>
 
@@ -382,11 +320,7 @@ export default function Login({ onGoToRegister }) {
 
             {/* Request OTP */}
             {otpStep === 1 ? (
-
-              <form
-                onSubmit={handleSendOtp}
-                className="space-y-4"
-              >
+              <form onSubmit={handleSendOtp} className="space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">
                     {t('auth.mobileNumber')}
@@ -405,7 +339,6 @@ export default function Login({ onGoToRegister }) {
                 </div>
 
                 <div className="flex gap-2 pt-2">
-
                   <button
                     type="button"
                     onClick={() => setForgotModal(false)}
@@ -420,17 +353,11 @@ export default function Login({ onGoToRegister }) {
                   >
                     {t('auth.sendOtp')}
                   </button>
-
                 </div>
               </form>
-
             ) : (
-
               /* Verify OTP and Reset Password */
-              <form
-                onSubmit={handleResetPassword}
-                className="space-y-3"
-              >
+              <form onSubmit={handleResetPassword} className="space-y-3">
 
                 {demoOtp && (
                   <div className="p-2.5 bg-amber-50 border border-amber-300 rounded-xl text-center">
@@ -481,7 +408,6 @@ export default function Login({ onGoToRegister }) {
                 </div>
 
                 <div className="flex gap-2 pt-2">
-
                   <button
                     type="button"
                     onClick={() => setOtpStep(1)}
@@ -496,7 +422,6 @@ export default function Login({ onGoToRegister }) {
                   >
                     {t('auth.resetPasswordBtn')}
                   </button>
-
                 </div>
 
               </form>
@@ -509,3 +434,4 @@ export default function Login({ onGoToRegister }) {
     </div>
   );
 }
+```

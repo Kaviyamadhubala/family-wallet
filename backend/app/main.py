@@ -1,8 +1,12 @@
+
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
 from .database import engine, Base
 from .seed import seed_database
+
 from .routes import (
     auth_routes,
     user_routes,
@@ -13,14 +17,17 @@ from .routes import (
     setting_routes,
     savings_routes,
     loan_routes,
+    storage_routes,
 )
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Initialize DB & Seed
+    # Initialize database tables and seed database
     Base.metadata.create_all(bind=engine)
     seed_database()
     yield
+
 
 app = FastAPI(
     title="Family Wallet / குடும்ப பணப்பை",
@@ -28,6 +35,7 @@ app = FastAPI(
     version="2.0.0",
     lifespan=lifespan
 )
+
 
 # Enable CORS for frontend development and production
 app.add_middleware(
@@ -38,7 +46,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Include Routers
+
+# Include existing routers
 app.include_router(auth_routes.router)
 app.include_router(user_routes.router)
 app.include_router(payment_routes.router)
@@ -48,6 +57,10 @@ app.include_router(report_routes.router)
 app.include_router(setting_routes.router)
 app.include_router(savings_routes.router)
 app.include_router(loan_routes.router)
+
+# Personal Storage Router
+app.include_router(storage_routes.router)
+
 
 @app.get("/")
 def root():

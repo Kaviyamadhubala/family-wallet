@@ -377,3 +377,26 @@ class OrgSettings(Base):
         default=datetime.datetime.utcnow,
         onupdate=datetime.datetime.utcnow
     )
+
+class PersonalStorageFile(Base):
+    __tablename__ = "personal_storage_files"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+
+    original_filename = Column(String(255), nullable=False)
+    storage_path = Column(String(500), unique=True, nullable=False)
+    content_type = Column(String(100), nullable=False)
+    file_size = Column(Integer, nullable=False)
+
+    uploaded_at = Column(
+        DateTime,
+        default=datetime.datetime.utcnow,
+        nullable=False
+    )

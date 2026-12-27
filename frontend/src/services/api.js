@@ -1,6 +1,8 @@
 
 import axios from 'axios';
+
 console.log('API URL:', import.meta.env.VITE_API_URL);
+
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000',
   headers: {
@@ -17,16 +19,21 @@ api.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`;
     }
 
+    // Let Axios set the correct multipart boundary for file uploads
+    if (config.data instanceof FormData) {
+      delete config.headers['Content-Type'];
+    }
+
     return config;
   },
   (error) => Promise.reject(error)
 );
 
-// Handle 401 Unauthorized responses
+// Handle unauthorized responses
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
+    if (error.response?.status === 401) {
       localStorage.removeItem('ffm_token');
       localStorage.removeItem('ffm_user');
 

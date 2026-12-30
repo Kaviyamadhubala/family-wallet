@@ -1,3 +1,4 @@
+
 import React from 'react';
 import {
   useAuth
@@ -8,7 +9,7 @@ import {
 
 export default function HomeSelector({ setTab }) {
   const { user } = useAuth();
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
 
   const today = new Date().toLocaleDateString('ta-IN', {
     weekday: 'long',
@@ -97,32 +98,6 @@ export default function HomeSelector({ setTab }) {
 
           <div className="mt-4 bg-blue-600 text-white px-6 py-2 rounded-full text-sm font-semibold group-hover:bg-blue-700 transition-colors">
             {t('nav.loans')} →
-          </div>
-        </button>
-
-        {/* My Storage Space Card */}
-        <button
-          onClick={() => setTab('storage')}
-          className="group bg-white rounded-2xl shadow-md hover:shadow-xl border-2 border-transparent hover:border-purple-400 transition-all duration-200 p-8 flex flex-col items-center text-center cursor-pointer sm:col-span-2"
-        >
-          <div className="w-20 h-20 bg-purple-100 group-hover:bg-purple-200 rounded-full flex items-center justify-center mb-4 transition-colors">
-            <span className="text-4xl">🔐</span>
-          </div>
-
-          <h2 className="text-2xl font-bold text-purple-700 mb-2">
-            {lang === 'ta'
-              ? 'எனது சேமிப்பு இடம்'
-              : 'My Storage Space'}
-          </h2>
-
-          <p className="text-slate-500 text-sm">
-            {lang === 'ta'
-              ? 'ஆதார் அட்டை, பான் அட்டை, வங்கி புத்தகம் மற்றும் தனிப்பட்ட ஆவணங்களைச் சேமிக்கவும்.'
-              : 'Securely store your Aadhaar, PAN card, bank passbook and personal documents.'}
-          </p>
-
-          <div className="mt-4 bg-purple-600 text-white px-6 py-2 rounded-full text-sm font-semibold group-hover:bg-purple-700 transition-colors">
-            {lang === 'ta' ? 'திறக்கவும்' : 'Open Storage'} →
           </div>
         </button>
 

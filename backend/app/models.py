@@ -35,11 +35,13 @@ class User(Base):
         uselist=False,
         cascade="all, delete-orphan"
     )
+
     notifications = relationship(
         "Notification",
         back_populates="user",
         cascade="all, delete-orphan"
     )
+
     sent_messages = relationship(
         "Message",
         foreign_keys="Message.sender_id",
@@ -51,12 +53,14 @@ class Member(Base):
     __tablename__ = "members"
 
     id = Column(Integer, primary_key=True, index=True)
+
     user_id = Column(
         Integer,
         ForeignKey("users.id", ondelete="CASCADE"),
         unique=True,
         nullable=False
     )
+
     full_name = Column(String(100), nullable=False)
     relation_name = Column(String(100), nullable=True)
     address = Column(Text, nullable=True)
@@ -65,23 +69,27 @@ class Member(Base):
     is_active = Column(Boolean, default=True)
 
     user = relationship("User", back_populates="member_profile")
+
     financial_account = relationship(
         "FinancialAccount",
         back_populates="member",
         uselist=False,
         cascade="all, delete-orphan"
     )
+
     payments = relationship(
         "Payment",
         back_populates="member",
         cascade="all, delete-orphan",
         order_by="desc(Payment.payment_date)"
     )
+
     loans = relationship(
         "Loan",
         back_populates="member",
         cascade="all, delete-orphan"
     )
+
     loan_payments = relationship(
         "LoanPayment",
         back_populates="member",
@@ -93,6 +101,7 @@ class FinancialAccount(Base):
     __tablename__ = "financial_accounts"
 
     id = Column(Integer, primary_key=True, index=True)
+
     member_id = Column(
         Integer,
         ForeignKey("members.id", ondelete="CASCADE"),
@@ -128,6 +137,7 @@ class Payment(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     receipt_no = Column(String(30), unique=True, index=True, nullable=False)
+
     member_id = Column(
         Integer,
         ForeignKey("members.id", ondelete="CASCADE"),
@@ -146,6 +156,7 @@ class Payment(Base):
         nullable=False,
         default=datetime.date.today
     )
+
     for_month_year = Column(String(30), nullable=False)
     payment_mode = Column(String(30), default="cash")
     status = Column(String(20), default="verified")
@@ -156,6 +167,7 @@ class Payment(Base):
         ForeignKey("users.id"),
         nullable=True
     )
+
     created_at = Column(
         DateTime,
         default=datetime.datetime.utcnow
@@ -169,6 +181,7 @@ class Loan(Base):
     __tablename__ = "loans"
 
     id = Column(Integer, primary_key=True, index=True)
+
     member_id = Column(
         Integer,
         ForeignKey("members.id", ondelete="CASCADE"),
@@ -178,10 +191,12 @@ class Loan(Base):
     loan_amount = Column(Float, nullable=False)
     reason = Column(Text, nullable=True)
     interest_rate_percent = Column(Float, default=1.5)
+
     disbursement_date = Column(
         Date,
         default=datetime.date.today
     )
+
     status = Column(String(20), default="active")
 
     total_paid_principal = Column(Float, default=0.0)
@@ -195,6 +210,7 @@ class Loan(Base):
     )
 
     member = relationship("Member", back_populates="loans")
+
     payments = relationship(
         "LoanPayment",
         back_populates="loan",
@@ -213,6 +229,7 @@ class LoanPayment(Base):
         ForeignKey("loans.id", ondelete="CASCADE"),
         nullable=False
     )
+
     member_id = Column(
         Integer,
         ForeignKey("members.id", ondelete="CASCADE"),
@@ -230,6 +247,7 @@ class LoanPayment(Base):
         Date,
         default=datetime.date.today
     )
+
     payment_mode = Column(String(30), default="cash")
     status = Column(String(20), default="verified")
     remarks = Column(Text, nullable=True)
@@ -247,11 +265,13 @@ class Message(Base):
     __tablename__ = "messages"
 
     id = Column(Integer, primary_key=True, index=True)
+
     sender_id = Column(
         Integer,
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False
     )
+
     recipient_id = Column(
         Integer,
         ForeignKey("users.id", ondelete="CASCADE"),
@@ -273,6 +293,7 @@ class Message(Base):
         foreign_keys=[sender_id],
         back_populates="sent_messages"
     )
+
     recipient = relationship(
         "User",
         foreign_keys=[recipient_id]
@@ -283,6 +304,7 @@ class Notification(Base):
     __tablename__ = "notifications"
 
     id = Column(Integer, primary_key=True, index=True)
+
     user_id = Column(
         Integer,
         ForeignKey("users.id", ondelete="CASCADE"),
@@ -330,6 +352,7 @@ class OrgSettings(Base):
         String(100),
         default="Family Self-Help Group"
     )
+
     org_name_ta = Column(
         String(150),
         default="குடும்ப சுயஉதவிக் குழு"
@@ -339,6 +362,7 @@ class OrgSettings(Base):
         String(200),
         default="Unity and Prosperity Through Mutual Support"
     )
+
     tagline_ta = Column(
         String(255),
         default="ஒற்றுமையும் பரஸ்பர உதவியும் நமது வளம்"
@@ -352,6 +376,7 @@ class OrgSettings(Base):
         String(20),
         default="9876543210"
     )
+
     admin_contact_name = Column(
         String(100),
         default="நிர்வாகி / Admin"
@@ -364,6 +389,7 @@ class OrgSettings(Base):
             "Monthly dues must be submitted before the 10th of every month."
         )
     )
+
     announcement_ta = Column(
         Text,
         default=(
@@ -376,27 +402,4 @@ class OrgSettings(Base):
         DateTime,
         default=datetime.datetime.utcnow,
         onupdate=datetime.datetime.utcnow
-    )
-
-class PersonalStorageFile(Base):
-    __tablename__ = "personal_storage_files"
-
-    id = Column(Integer, primary_key=True, index=True)
-
-    user_id = Column(
-        Integer,
-        ForeignKey("users.id", ondelete="CASCADE"),
-        nullable=False,
-        index=True
-    )
-
-    original_filename = Column(String(255), nullable=False)
-    storage_path = Column(String(500), unique=True, nullable=False)
-    content_type = Column(String(100), nullable=False)
-    file_size = Column(Integer, nullable=False)
-
-    uploaded_at = Column(
-        DateTime,
-        default=datetime.datetime.utcnow,
-        nullable=False
     )

@@ -19,7 +19,7 @@ function InfoCard({ label, value, icon, color = 'blue' }) {
   };
 
   return (
-    <div className={`rounded-xl border-2 p-5 ${colors[color]}`}>
+    <div className={'rounded-xl border-2 p-5 ' + (colors[color] || colors.blue)}>
       <div className="flex items-center gap-2 mb-2">
         <span className="text-2xl">{icon}</span>
         <span className="text-sm font-medium opacity-80">{label}</span>
@@ -56,12 +56,7 @@ function LoanCard({ loan, t, memberId, isAdmin, onDeletePayment }) {
   };
 
   const principal = Number(loan.outstanding_principal || 0);
-  const interest = Number(loan.outstanding_interest || 0);
-
-  const nextMonthInterest = Number(
-    loan.next_month_interest || 0
-  );
-
+  const nextMonthInterest = Number(loan.next_month_interest || 0);
   const totalPayable = principal + nextMonthInterest;
 
   const statusColors = {
@@ -203,8 +198,6 @@ function LoanCard({ loan, t, memberId, isAdmin, onDeletePayment }) {
 
         </div>
       </div>
-
-      {/* TRANSPARENT ACCOUNTING PARAGRAPH REMOVED */}
 
       {/* PAYMENT HISTORY */}
 
@@ -381,7 +374,8 @@ export default function LoansDashboard({ setTab }) {
     fetchLoans();
   }, [fetchLoans]);
 
-  // Delete loan payment (admin only).
+  // DELETE LOAN PAYMENT - ADMIN ONLY
+
   const handleDeletePayment = async (paymentId) => {
     if (!window.confirm(
       'இந்த தவணை பதிவை நீக்கவா? / Delete this loan payment?'
@@ -411,6 +405,8 @@ export default function LoansDashboard({ setTab }) {
     }
   };
 
+  // LOADING
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -418,6 +414,8 @@ export default function LoansDashboard({ setTab }) {
       </div>
     );
   }
+
+  // ERROR
 
   if (error) {
     return (
@@ -433,6 +431,8 @@ export default function LoansDashboard({ setTab }) {
       </div>
     );
   }
+
+  // MAIN DASHBOARD
 
   return (
     <div className="space-y-6">

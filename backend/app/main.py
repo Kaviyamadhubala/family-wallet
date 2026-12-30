@@ -17,7 +17,6 @@ from .routes import (
     setting_routes,
     savings_routes,
     loan_routes,
-    storage_routes,
 )
 
 
@@ -30,14 +29,13 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Family Wallet / குடும்ப பணப்பை",
-    description="Professional, Bilingual Management API for Family Self-Help Organizations",
-    version="2.0.0",
+    title="Family Financial Circle",
+    description="Bilingual Financial Management API",
+    version="2.1.0",
     lifespan=lifespan
 )
 
 
-# Enable CORS for frontend development and production
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -47,7 +45,7 @@ app.add_middleware(
 )
 
 
-# Include existing routers
+# Existing routers
 app.include_router(auth_routes.router)
 app.include_router(user_routes.router)
 app.include_router(payment_routes.router)
@@ -58,15 +56,12 @@ app.include_router(setting_routes.router)
 app.include_router(savings_routes.router)
 app.include_router(loan_routes.router)
 
-# Personal Storage Router
-app.include_router(storage_routes.router)
-
 
 @app.get("/")
 def root():
     return {
-        "app": "Family Wallet / குடும்ப பணப்பை",
+        "app": "Family Financial Circle",
         "status": "online",
-        "version": "2.0.0",
+        "version": "2.1.0",
         "docs": "/docs"
     }

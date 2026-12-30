@@ -1,11 +1,14 @@
+
 import datetime
 from typing import Optional, List
 from pydantic import BaseModel, Field
+
 
 # User & Auth
 class UserLogin(BaseModel):
     username_or_mobile: str
     password: str
+
 
 class UserRegister(BaseModel):
     username: str = Field(..., min_length=3, max_length=50)
@@ -15,22 +18,27 @@ class UserRegister(BaseModel):
     relation_name: Optional[str] = None
     address: Optional[str] = None
 
+
 class PasswordResetRequest(BaseModel):
     mobile_number: str
+
 
 class PasswordResetConfirm(BaseModel):
     mobile_number: str
     otp: str
     new_password: str = Field(..., min_length=6)
 
+
 class AdminResetPassword(BaseModel):
     user_id: int
     new_password: str = Field(..., min_length=6)
+
 
 class Token(BaseModel):
     access_token: str
     token_type: str
     user: dict
+
 
 # Financial Account
 class FinancialAccountBase(BaseModel):
@@ -39,12 +47,14 @@ class FinancialAccountBase(BaseModel):
     interest_rate_percent: float
     interest_calculation_mode: str = "simple_monthly"
 
+
 class FinancialAccountUpdate(BaseModel):
     original_principal: Optional[float] = None
     monthly_installment: Optional[float] = None
     interest_rate_percent: Optional[float] = None
     interest_calculation_mode: Optional[str] = None
     next_due_date: Optional[datetime.date] = None
+
 
 class FinancialAccountResponse(BaseModel):
     id: int
@@ -64,6 +74,7 @@ class FinancialAccountResponse(BaseModel):
     class Config:
         from_attributes = True
 
+
 # Payments
 class PaymentCreate(BaseModel):
     member_id: int
@@ -76,6 +87,7 @@ class PaymentCreate(BaseModel):
     remarks: Optional[str] = None
     status: str = "verified"
 
+
 class PaymentUpdate(BaseModel):
     amount: Optional[float] = None
     principal_portion: Optional[float] = None
@@ -85,6 +97,7 @@ class PaymentUpdate(BaseModel):
     payment_mode: Optional[str] = None
     remarks: Optional[str] = None
     status: Optional[str] = None
+
 
 class PaymentResponse(BaseModel):
     id: int
@@ -105,6 +118,7 @@ class PaymentResponse(BaseModel):
     class Config:
         from_attributes = True
 
+
 # Members
 class MemberCreate(BaseModel):
     username: str
@@ -118,6 +132,7 @@ class MemberCreate(BaseModel):
     monthly_installment: float = 5000.0
     interest_rate_percent: float = 1.5
 
+
 class MemberUpdate(BaseModel):
     full_name: Optional[str] = None
     relation_name: Optional[str] = None
@@ -125,6 +140,7 @@ class MemberUpdate(BaseModel):
     id_proof_number: Optional[str] = None
     mobile_number: Optional[str] = None
     is_active: Optional[bool] = None
+
 
 class MemberResponse(BaseModel):
     id: int
@@ -143,11 +159,13 @@ class MemberResponse(BaseModel):
     class Config:
         from_attributes = True
 
+
 # Messages
 class MessageCreate(BaseModel):
     recipient_id: Optional[int] = None
     is_group: bool = False
     message_text: str = Field(..., min_length=1)
+
 
 class MessageResponse(BaseModel):
     id: int
@@ -164,6 +182,7 @@ class MessageResponse(BaseModel):
     class Config:
         from_attributes = True
 
+
 # Notifications
 class NotificationResponse(BaseModel):
     id: int
@@ -178,6 +197,7 @@ class NotificationResponse(BaseModel):
     class Config:
         from_attributes = True
 
+
 # Org Settings
 class OrgSettingsUpdate(BaseModel):
     org_name_en: Optional[str] = None
@@ -191,6 +211,7 @@ class OrgSettingsUpdate(BaseModel):
     admin_contact_name: Optional[str] = None
     announcement_en: Optional[str] = None
     announcement_ta: Optional[str] = None
+
 
 class OrgSettingsResponse(BaseModel):
     org_name_en: str

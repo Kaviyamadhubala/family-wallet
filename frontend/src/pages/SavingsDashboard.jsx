@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -44,10 +43,7 @@ export default function SavingsDashboard({ setTab }) {
     Authorization: `Bearer ${token}`,
   };
 
-  // --------------------------------
   // LOAD SAVINGS DATA
-  // --------------------------------
-
   const loadSavingsData = async () => {
     try {
       setLoading(true);
@@ -79,10 +75,7 @@ export default function SavingsDashboard({ setTab }) {
     }
   }, [token]);
 
-  // --------------------------------
   // DELETE PAYMENT - ADMIN ONLY
-  // --------------------------------
-
   const handleDelete = async (paymentId) => {
     if (!isAdmin) return;
 
@@ -103,7 +96,6 @@ export default function SavingsDashboard({ setTab }) {
           : 'Payment deleted successfully'
       );
 
-      // Reload both history and summary
       await loadSavingsData();
 
     } catch (err) {
@@ -119,10 +111,7 @@ export default function SavingsDashboard({ setTab }) {
     }
   };
 
-  // --------------------------------
   // FORMAT FUNCTIONS
-  // --------------------------------
-
   const fmt = (amount) =>
     `₹${Number(amount || 0).toLocaleString('en-IN', {
       minimumFractionDigits: 2,
@@ -141,10 +130,7 @@ export default function SavingsDashboard({ setTab }) {
     );
   };
 
-  // --------------------------------
   // LOADING
-  // --------------------------------
-
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -153,10 +139,7 @@ export default function SavingsDashboard({ setTab }) {
     );
   }
 
-  // --------------------------------
   // ERROR
-  // --------------------------------
-
   if (error) {
     return (
       <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-red-600 text-center">
@@ -172,17 +155,12 @@ export default function SavingsDashboard({ setTab }) {
     );
   }
 
-  // =================================
   // MAIN DASHBOARD
-  // =================================
-
   return (
     <div className="space-y-6">
 
       {/* HEADER */}
-
       <div className="flex items-center justify-between flex-wrap gap-3">
-
         <div>
           <h1 className="text-2xl font-bold text-slate-800">
             🏦 {t('savings.title')}
@@ -199,11 +177,9 @@ export default function SavingsDashboard({ setTab }) {
         >
           ← {t('nav.home')}
         </button>
-
       </div>
 
       {/* SAVINGS SUMMARY CARDS */}
-
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 
         <InfoCard
@@ -246,14 +222,12 @@ export default function SavingsDashboard({ setTab }) {
       </div>
 
       {/* PAYMENT HISTORY */}
-
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200">
 
         <div
           className="flex items-center justify-between p-5 cursor-pointer"
           onClick={() => setShowHistory(!showHistory)}
         >
-
           <h2 className="text-lg font-bold text-slate-800">
             📋 {t('savings.paymentHistory')}
           </h2>
@@ -261,27 +235,20 @@ export default function SavingsDashboard({ setTab }) {
           <span className="text-slate-400 text-xl">
             {showHistory ? '▲' : '▼'}
           </span>
-
         </div>
 
         {showHistory && (
-
           <div className="overflow-x-auto border-t border-slate-100">
 
             {history.length === 0 ? (
-
               <p className="text-center text-slate-400 py-8">
                 {t('savings.noPayments')}
               </p>
-
             ) : (
-
               <table className="w-full text-sm">
 
                 <thead className="bg-slate-50 text-slate-600">
-
                   <tr>
-
                     <th className="px-4 py-3 text-left">
                       {t('history.date')}
                     </th>
@@ -307,20 +274,15 @@ export default function SavingsDashboard({ setTab }) {
                         {t('savings.delete')}
                       </th>
                     )}
-
                   </tr>
-
                 </thead>
 
                 <tbody className="divide-y divide-slate-100">
-
                   {history.map((p) => (
-
                     <tr
                       key={p.id}
                       className="hover:bg-slate-50"
                     >
-
                       <td className="px-4 py-3">
                         {fmtDate(p.payment_date)}
                       </td>
@@ -338,7 +300,6 @@ export default function SavingsDashboard({ setTab }) {
                       </td>
 
                       <td className="px-4 py-3 text-center">
-
                         <span
                           className={`px-2 py-1 rounded-full text-xs font-semibold ${
                             p.status === 'verified'
@@ -348,55 +309,38 @@ export default function SavingsDashboard({ setTab }) {
                               : 'bg-red-100 text-red-700'
                           }`}
                         >
-
                           {p.status === 'verified'
                             ? t('history.verified')
                             : p.status === 'pending'
                             ? t('history.pending')
                             : t('history.rejected')}
-
                         </span>
-
                       </td>
 
-                      {/* ADMIN DELETE OPTION */}
-
                       {isAdmin && (
-
                         <td className="px-4 py-3 text-center">
-
                           <button
                             onClick={() => handleDelete(p.id)}
                             disabled={deleting === p.id}
                             className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded-lg text-xs font-semibold disabled:opacity-50 transition-colors"
                           >
-
                             {deleting === p.id
                               ? '...'
                               : '🗑 ' + t('savings.delete')}
-
                           </button>
-
                         </td>
-
                       )}
-
                     </tr>
-
                   ))}
-
                 </tbody>
 
               </table>
-
             )}
 
           </div>
-
         )}
 
       </div>
-
     </div>
   );
 }

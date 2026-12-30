@@ -18,7 +18,6 @@ import Help from './pages/Help';
 import HomeSelector from './pages/HomeSelector';
 import SavingsDashboard from './pages/SavingsDashboard';
 import LoansDashboard from './pages/LoansDashboard';
-import StorageSpace from './pages/StorageSpace';
 
 // Admin Pages
 import AdminDashboard from './pages/admin/AdminDashboard';
@@ -104,11 +103,6 @@ function MainApp() {
 
           {currentTab === 'loans' && (
             <LoansDashboard setTab={setCurrentTab} />
-          )}
-
-          {/* Personal Storage - Members Only */}
-          {!isAdmin && currentTab === 'storage' && (
-            <StorageSpace />
           )}
 
           {currentTab === 'history' && (

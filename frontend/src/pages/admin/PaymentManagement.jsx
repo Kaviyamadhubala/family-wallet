@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import {
   CreditCard,
@@ -13,59 +14,60 @@ import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
 import ReceiptModal from '../../components/ReceiptModal';
 
+const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+const getCurrentMonthYear = () => {
+  const now = new Date();
+  return `${MONTH_NAMES[now.getMonth()]} ${now.getFullYear()}`;
+};
+
+const getAvailableMonths = () => {
+  const startYear = 2026;
+  const currentYear = new Date().getFullYear();
+  const lastYear = Math.max(currentYear, startYear) + 5;
+  const availableMonths = [];
+
+  for (let year = startYear; year <= lastYear; year += 1) {
+    MONTH_NAMES.forEach((month) => {
+      availableMonths.push(`${month} ${year}`);
+    });
+  }
+
+  return availableMonths;
+};
+
 export default function PaymentManagement() {
   const { lang, t } = useLanguage();
 
   const [payments, setPayments] = useState([]);
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
-
-  // Expanded member
   const [expandedMemberId, setExpandedMemberId] = useState(null);
 
-  // Filters
   const [selectedMemberFilter, setSelectedMemberFilter] = useState('');
   const [monthFilter, setMonthFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
 
-  // Modals
   const [addModal, setAddModal] = useState(false);
   const [editModal, setEditModal] = useState(false);
   const [selectedReceipt, setSelectedReceipt] = useState(null);
 
-  // Record payment form
   const [paymentForm, setPaymentForm] = useState({
     member_id: '',
     amount: 5000,
     payment_date: new Date().toISOString().split('T')[0],
-    for_month_year: 'November 2026',
+    for_month_year: getCurrentMonthYear(),
     payment_mode: 'cash',
     remarks: '',
     status: 'verified',
   });
 
-  // Edit payment form
   const [editForm, setEditForm] = useState(null);
 
-  // Month list
-  const months = [
-    'January 2026',
-    'February 2026',
-    'March 2026',
-    'April 2026',
-    'May 2026',
-    'June 2026',
-    'July 2026',
-    'August 2026',
-    'September 2026',
-    'October 2026',
-    'November 2026',
-    'December 2026',
-  ];
-
-  // ------------------------------------------
-  // FETCH MEMBERS
-  // ------------------------------------------
+  const months = getAvailableMonths();
 
   const fetchMembers = async () => {
     try {
@@ -83,10 +85,6 @@ export default function PaymentManagement() {
       console.error('Failed to load members:', err);
     }
   };
-
-  // ------------------------------------------
-  // FETCH PAYMENTS
-  // ------------------------------------------
 
   const fetchPayments = async () => {
     setLoading(true);
@@ -124,20 +122,12 @@ export default function PaymentManagement() {
     fetchPayments();
   }, [selectedMemberFilter, monthFilter, statusFilter]);
 
-  // ------------------------------------------
-  // FORMAT CURRENCY
-  // ------------------------------------------
-
   const formatAmount = (amount) => {
     return Number(amount || 0).toLocaleString('en-IN', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
   };
-
-  // ------------------------------------------
-  // MEMBER-WISE SAVINGS
-  // ------------------------------------------
 
   const getMemberPayments = (member) => {
     return payments.filter((payment) => {
@@ -161,10 +151,6 @@ export default function PaymentManagement() {
       );
   };
 
-  // ------------------------------------------
-  // RECORD PAYMENT
-  // ------------------------------------------
-
   const handleRecordPayment = async (e) => {
     e.preventDefault();
 
@@ -172,11 +158,8 @@ export default function PaymentManagement() {
       const payload = {
         member_id: Number(paymentForm.member_id),
         amount: Number(paymentForm.amount),
-
-        // Savings are not loan repayments.
         principal_portion: 0,
         interest_portion: 0,
-
         payment_date: paymentForm.payment_date,
         for_month_year: paymentForm.for_month_year,
         payment_mode: paymentForm.payment_mode,
@@ -184,10 +167,7 @@ export default function PaymentManagement() {
         status: paymentForm.status,
       };
 
-      const res = await api.post(
-        '/api/payments/record',
-        payload
-      );
+      const res = await api.post('/api/payments/record', payload);
 
       alert(res.data.message || 'Payment recorded successfully');
 
@@ -197,6 +177,7 @@ export default function PaymentManagement() {
         ...prev,
         amount: 5000,
         payment_date: new Date().toISOString().split('T')[0],
+        for_month_year: getCurrentMonthYear(),
         remarks: '',
       }));
 
@@ -211,26 +192,18 @@ export default function PaymentManagement() {
     }
   };
 
-  // ------------------------------------------
-  // UPDATE PAYMENT
-  // ------------------------------------------
-
   const handleUpdatePayment = async (e) => {
     e.preventDefault();
 
     try {
       const payload = {
         amount: Number(editForm.amount),
-
-        // Preserve existing database values.
         principal_portion: Number(
           editForm.principal_portion || 0
         ),
-
         interest_portion: Number(
           editForm.interest_portion || 0
         ),
-
         payment_date: editForm.payment_date,
         for_month_year: editForm.for_month_year,
         payment_mode: editForm.payment_mode,
@@ -259,40 +232,24 @@ export default function PaymentManagement() {
     }
   };
 
-  // ------------------------------------------
-  // OPEN EDIT MODAL
-  // ------------------------------------------
-
   const openEditModal = (payment) => {
     setEditForm({
       ...payment,
       amount: Number(payment.amount || 0),
-      principal_portion: Number(
-        payment.principal_portion || 0
-      ),
-      interest_portion: Number(
-        payment.interest_portion || 0
-      ),
+      principal_portion: Number(payment.principal_portion || 0),
+      interest_portion: Number(payment.interest_portion || 0),
     });
 
     setEditModal(true);
   };
 
-  // ------------------------------------------
-  // MAIN PAGE
-  // ------------------------------------------
-
   return (
     <div className="space-y-6">
 
-      {/* PAGE TITLE */}
-
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-
         <div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
             <CreditCard className="w-6 h-6 text-blue-600" />
-
             <span>{t('nav.adminPayments')}</span>
           </h1>
 
@@ -310,16 +267,10 @@ export default function PaymentManagement() {
           <PlusCircle className="w-4 h-4" />
           <span>{t('admin.recordPayment')}</span>
         </button>
-
       </div>
 
-      {/* FILTER BAR */}
-
       <div className="kite-card p-4 flex flex-wrap items-center justify-between gap-3">
-
         <div className="flex flex-wrap items-center gap-3">
-
-          {/* MEMBER FILTER */}
 
           <select
             value={selectedMemberFilter}
@@ -333,23 +284,19 @@ export default function PaymentManagement() {
               {lang === 'ta' ? 'அனைத்து உறுப்பினர்கள்' : 'All Members'}
             </option>
 
-            {members.map((member) => (
-              <option key={member.id} value={member.id}>
-                {member.full_name}
+            {members.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.full_name}
               </option>
             ))}
           </select>
-
-          {/* MONTH FILTER */}
 
           <select
             value={monthFilter}
             onChange={(e) => setMonthFilter(e.target.value)}
             className="text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700"
           >
-            <option value="">
-              {t('history.allMonths')}
-            </option>
+            <option value="">{t('history.allMonths')}</option>
 
             {months.map((month) => (
               <option key={month} value={month}>
@@ -358,10 +305,7 @@ export default function PaymentManagement() {
             ))}
           </select>
 
-          {/* STATUS FILTER */}
-
           <div className="flex items-center gap-1">
-
             <button
               onClick={() => setStatusFilter('')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold ${
@@ -394,60 +338,44 @@ export default function PaymentManagement() {
             >
               {t('history.pending')}
             </button>
-
           </div>
-
         </div>
 
         <span className="text-xs font-semibold text-slate-500">
           {payments.length}{' '}
           {lang === 'ta' ? 'பரிவர்த்தனைகள்' : 'transactions'}
         </span>
-
       </div>
 
-      {/* MEMBER-WISE SAVINGS TABLE */}
-
       <div className="kite-card overflow-hidden">
-
         {loading ? (
-
           <div className="py-16 text-center text-slate-500 font-semibold text-xs">
             {lang === 'ta'
               ? 'சேமிப்பு விவரங்கள் பெறப்படுகின்றன...'
               : 'Loading savings records...'}
           </div>
-
         ) : members.length === 0 ? (
-
           <div className="py-16 text-center text-slate-400">
             {lang === 'ta'
               ? 'உறுப்பினர்கள் எவரும் இல்லை'
               : 'No members found.'}
           </div>
-
         ) : (
-
           <div className="overflow-x-auto">
-
             <table className="w-full text-left text-xs border-collapse">
-
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-semibold">
                   <th className="py-3 px-4">
                     {lang === 'ta' ? 'உறுப்பினர் பெயர்' : 'Member Name'}
                   </th>
-
                   <th className="py-3 px-4 text-center">
                     {lang === 'ta' ? 'கட்டணங்கள்' : 'Payments'}
                   </th>
-
                   <th className="py-3 px-4 text-right">
                     {lang === 'ta'
                       ? 'மொத்த சரிபார்க்கப்பட்ட சேமிப்பு'
                       : 'Total Verified Savings'}
                   </th>
-
                   <th className="py-3 px-4 text-center">
                     {lang === 'ta' ? 'செயல்' : 'Action'}
                   </th>
@@ -455,29 +383,21 @@ export default function PaymentManagement() {
               </thead>
 
               <tbody className="divide-y divide-slate-100">
-
                 {members
                   .filter((member) =>
                     !selectedMemberFilter ||
                     Number(member.id) === Number(selectedMemberFilter)
                   )
                   .map((member) => {
-
                     const memberPayments = getMemberPayments(member);
-
                     const isExpanded =
                       Number(expandedMemberId) === Number(member.id);
-
                     const verifiedTotal =
                       getVerifiedSavingsTotal(memberPayments);
 
                     return (
                       <React.Fragment key={member.id}>
-
-                        {/* MEMBER SUMMARY ROW */}
-
                         <tr className="hover:bg-blue-50/50 transition-colors">
-
                           <td className="py-4 px-4 font-bold text-slate-900">
                             {member.full_name}
                           </td>
@@ -491,7 +411,6 @@ export default function PaymentManagement() {
                           </td>
 
                           <td className="py-4 px-4 text-center">
-
                             <button
                               type="button"
                               onClick={() =>
@@ -505,40 +424,23 @@ export default function PaymentManagement() {
                                   : 'bg-blue-600 text-white hover:bg-blue-700'
                               }`}
                             >
-                              {isExpanded ? (
-                                <>
-                                  {lang === 'ta'
-                                    ? 'மறைக்கவும்'
-                                    : 'Hide Savings'}
-                                  <ChevronUp className="w-3 h-3 inline ml-1" />
-                                </>
-                              ) : (
-                                <>
-                                  {lang === 'ta'
-                                    ? 'சேமிப்பைக் காண்க'
-                                    : 'View Savings'}
-                                  <ChevronDown className="w-3 h-3 inline ml-1" />
-                                </>
-                              )}
+                              {isExpanded
+                                ? (lang === 'ta'
+                                  ? 'மறைக்கவும் ▲'
+                                  : 'Hide Savings ▲')
+                                : (lang === 'ta'
+                                  ? 'சேமிப்பைக் காண்க ▼'
+                                  : 'View Savings ▼')}
                             </button>
-
                           </td>
-
                         </tr>
 
-                        {/* EXPANDED SAVINGS HISTORY */}
-
                         {isExpanded && (
-
                           <tr>
                             <td colSpan="4" className="p-4 bg-slate-50">
-
                               <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
 
-                                {/* MEMBER TOTAL */}
-
                                 <div className="p-4 border-b border-slate-200 flex flex-wrap justify-between gap-2">
-
                                   <div>
                                     <h3 className="font-bold text-slate-900 text-sm">
                                       {member.full_name} -{' '}
@@ -550,7 +452,7 @@ export default function PaymentManagement() {
                                     <p className="text-xs text-slate-500 mt-1">
                                       {lang === 'ta'
                                         ? 'அனைத்து மாதாந்திர சேமிப்பு பரிவர்த்தனைகள்'
-                                        : 'All monthly savings transactions'}
+                                        : 'Monthly savings transactions'}
                                     </p>
                                   </div>
 
@@ -565,95 +467,70 @@ export default function PaymentManagement() {
                                       ₹ {formatAmount(verifiedTotal)}
                                     </p>
                                   </div>
-
                                 </div>
 
-                                {/* PAYMENT HISTORY */}
-
                                 {memberPayments.length === 0 ? (
-
                                   <div className="py-10 text-center text-sm text-slate-400">
                                     {lang === 'ta'
                                       ? 'இந்த உறுப்பினருக்கு சேமிப்பு பதிவுகள் இல்லை.'
                                       : 'No savings payments found for this member.'}
                                   </div>
-
                                 ) : (
-
                                   <div className="overflow-x-auto">
-
                                     <table className="w-full text-left text-xs">
-
                                       <thead>
                                         <tr className="bg-slate-50 text-slate-500 uppercase">
-
                                           <th className="py-3 px-4">
                                             {t('history.receiptNo')}
                                           </th>
-
                                           <th className="py-3 px-4">
                                             {t('history.month')}
                                           </th>
-
                                           <th className="py-3 px-4">
                                             {t('history.date')}
                                           </th>
-
                                           <th className="py-3 px-4 text-right">
                                             {t('history.amount')}
                                           </th>
-
                                           <th className="py-3 px-4 text-center">
                                             {t('history.mode')}
                                           </th>
-
                                           <th className="py-3 px-4 text-center">
                                             {t('history.status')}
                                           </th>
-
                                           <th className="py-3 px-4 text-center">
                                             {lang === 'ta' ? 'செயல்கள்' : 'Actions'}
                                           </th>
-
                                         </tr>
                                       </thead>
 
                                       <tbody className="divide-y divide-slate-100">
-
                                         {[...memberPayments]
                                           .sort((a, b) =>
                                             new Date(b.payment_date) -
                                             new Date(a.payment_date)
                                           )
                                           .map((payment) => (
-
                                             <tr
                                               key={payment.id}
                                               className="hover:bg-slate-50"
                                             >
-
                                               <td className="py-3 px-4 font-mono font-bold text-blue-700">
                                                 {payment.receipt_no}
                                               </td>
-
                                               <td className="py-3 px-4 font-semibold text-slate-800">
                                                 {payment.for_month_year}
                                               </td>
-
                                               <td className="py-3 px-4 text-slate-600">
                                                 {payment.payment_date}
                                               </td>
-
                                               <td className="py-3 px-4 text-right font-black text-slate-900">
                                                 ₹ {formatAmount(payment.amount)}
                                               </td>
-
                                               <td className="py-3 px-4 text-center uppercase">
                                                 {payment.payment_mode}
                                               </td>
-
                                               <td className="py-3 px-4 text-center">
-
                                                 <span
                                                   className={`px-2 py-1 rounded-full text-[10px] font-bold ${
                                                     payment.status === 'verified'
@@ -665,27 +542,21 @@ export default function PaymentManagement() {
                                                 >
                                                   {payment.status}
                                                 </span>
-
                                               </td>
-
                                               <td className="py-3 px-4">
-
                                                 <div className="flex justify-center gap-2">
-
-                                                  {/* PRINT RECEIPT */}
-
                                                   <button
                                                     type="button"
                                                     onClick={() =>
-                                                      setSelectedReceipt(payment.receipt_no)
+                                                      setSelectedReceipt(
+                                                        payment.receipt_no
+                                                      )
                                                     }
                                                     className="p-1.5 text-blue-700 hover:bg-blue-50 rounded-lg"
                                                     title="Print Receipt"
                                                   >
                                                     <Printer className="w-4 h-4" />
                                                   </button>
-
-                                                  {/* EDIT PAYMENT */}
 
                                                   <button
                                                     type="button"
@@ -697,56 +568,32 @@ export default function PaymentManagement() {
                                                   >
                                                     <Edit className="w-4 h-4" />
                                                   </button>
-
                                                 </div>
-
                                               </td>
-
                                             </tr>
-
                                           ))}
-
                                       </tbody>
-
                                     </table>
-
                                   </div>
-
                                 )}
-
                               </div>
-
                             </td>
                           </tr>
-
                         )}
-
                       </React.Fragment>
                     );
                   })}
-
               </tbody>
-
             </table>
-
           </div>
-
         )}
-
       </div>
 
-      {/* ============================================
-          RECORD PAYMENT MODAL
-      ============================================ */}
-
       {addModal && (
-
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
-
           <div className="bg-white rounded-2xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-slate-200 my-8">
 
             <div className="flex items-center justify-between pb-4 border-b border-slate-200 mb-4">
-
               <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
                 <CreditCard className="w-5 h-5 text-blue-600" />
                 <span>{t('admin.recordPayment')}</span>
@@ -758,15 +605,9 @@ export default function PaymentManagement() {
               >
                 <X className="w-5 h-5" />
               </button>
-
             </div>
 
-            <form
-              onSubmit={handleRecordPayment}
-              className="space-y-3"
-            >
-
-              {/* SELECT MEMBER */}
+            <form onSubmit={handleRecordPayment} className="space-y-3">
 
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">
@@ -784,18 +625,15 @@ export default function PaymentManagement() {
                   className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs"
                   required
                 >
-                  {members.map((member) => (
-                    <option key={member.id} value={member.id}>
-                      {member.full_name}
+                  {members.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.full_name}
                     </option>
                   ))}
                 </select>
               </div>
 
-              {/* AMOUNT AND MONTH */}
-
               <div className="grid grid-cols-2 gap-3">
-
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">
                     {lang === 'ta' ? 'செலுத்திய தொகை' : 'Amount Paid'} (₹) *
@@ -840,13 +678,9 @@ export default function PaymentManagement() {
                     ))}
                   </select>
                 </div>
-
               </div>
 
-              {/* DATE AND PAYMENT MODE */}
-
               <div className="grid grid-cols-2 gap-3">
-
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">
                     {lang === 'ta' ? 'தேதி' : 'Date'}
@@ -888,10 +722,7 @@ export default function PaymentManagement() {
                     </option>
                   </select>
                 </div>
-
               </div>
-
-              {/* REMARKS */}
 
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">
@@ -916,10 +747,7 @@ export default function PaymentManagement() {
                 />
               </div>
 
-              {/* BUTTONS */}
-
               <div className="flex gap-2 pt-4">
-
                 <button
                   type="button"
                   onClick={() => setAddModal(false)}
@@ -934,29 +762,17 @@ export default function PaymentManagement() {
                 >
                   {t('admin.recordPayment')}
                 </button>
-
               </div>
-
             </form>
-
           </div>
-
         </div>
-
       )}
 
-      {/* ============================================
-          EDIT PAYMENT MODAL
-      ============================================ */}
-
       {editModal && editForm && (
-
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
-
           <div className="bg-white rounded-2xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-slate-200 my-8">
 
             <div className="flex items-center justify-between pb-4 border-b border-slate-200 mb-4">
-
               <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
                 <Edit className="w-5 h-5 text-teal-600" />
 
@@ -976,15 +792,9 @@ export default function PaymentManagement() {
               >
                 <X className="w-5 h-5" />
               </button>
-
             </div>
 
-            <form
-              onSubmit={handleUpdatePayment}
-              className="space-y-3"
-            >
-
-              {/* AMOUNT */}
+            <form onSubmit={handleUpdatePayment} className="space-y-3">
 
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">
@@ -1007,10 +817,40 @@ export default function PaymentManagement() {
                 />
               </div>
 
-              {/* STATUS AND PAYMENT MODE */}
+              {/* EDIT ACCOUNTING MONTH */}
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  {lang === 'ta' ? 'மாதம்' : 'Accounting Month'} *
+                </label>
+
+                <select
+                  value={editForm.for_month_year || ''}
+                  onChange={(e) =>
+                    setEditForm({
+                      ...editForm,
+                      for_month_year: e.target.value,
+                    })
+                  }
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs"
+                  required
+                >
+                  {editForm.for_month_year &&
+                    !months.includes(editForm.for_month_year) && (
+                      <option value={editForm.for_month_year}>
+                        {editForm.for_month_year}
+                      </option>
+                    )}
+
+                  {months.map((month) => (
+                    <option key={month} value={month}>
+                      {month}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
               <div className="grid grid-cols-2 gap-3">
-
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">
                     {t('history.status')}
@@ -1026,9 +866,15 @@ export default function PaymentManagement() {
                     }
                     className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-bold"
                   >
-                    <option value="verified">Verified (சரிபார்க்கப்பட்டது)</option>
-                    <option value="pending">Pending (நிலுவை)</option>
-                    <option value="rejected">Rejected (நிராகரிக்கப்பட்டது)</option>
+                    <option value="verified">
+                      Verified (சரிபார்க்கப்பட்டது)
+                    </option>
+                    <option value="pending">
+                      Pending (நிலுவை)
+                    </option>
+                    <option value="rejected">
+                      Rejected (நிராகரிக்கப்பட்டது)
+                    </option>
                   </select>
                 </div>
 
@@ -1049,16 +895,14 @@ export default function PaymentManagement() {
                   >
                     <option value="cash">Cash</option>
                     <option value="upi">UPI</option>
-                    <option value="bank_transfer">Bank Transfer</option>
+                    <option value="bank_transfer">
+                      Bank Transfer
+                    </option>
                   </select>
                 </div>
-
               </div>
 
-              {/* BUTTONS */}
-
               <div className="flex gap-2 pt-4">
-
                 <button
                   type="button"
                   onClick={() => {
@@ -1076,18 +920,11 @@ export default function PaymentManagement() {
                 >
                   {lang === 'ta' ? 'புதுப்பிக்கவும்' : 'Save Changes'}
                 </button>
-
               </div>
-
             </form>
-
           </div>
-
         </div>
-
       )}
-
-      {/* RECEIPT MODAL */}
 
       {selectedReceipt && (
         <ReceiptModal
